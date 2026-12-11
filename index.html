@@ -239,6 +239,8 @@
 
     <script>
         const STORAGE_KEY = 'sorotimer_prefs';
+        const HISTORY_KEY = 'sorotimer_history';
+        const MAX_SESSIONS = 50;
 
         // --- Translations Dictionary ---
         const i18n = {
@@ -351,6 +353,24 @@
             }
         }
 
+        function loadSessions() {
+            try {
+                const raw = localStorage.getItem(HISTORY_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed.slice(-MAX_SESSIONS) : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveSessions() {
+            try {
+                localStorage.setItem(HISTORY_KEY, JSON.stringify(sessions.slice(-MAX_SESSIONS)));
+            } catch (e) {
+                // Ignore storage errors
+            }
+        }
+
         // --- Theme & Translation ---
 
         function applyTheme() {
@@ -408,8 +428,11 @@
                     ? t.logUnder
                     : `${t.logOver}${formatTime(session.elapsedTime - session.targetMs)}`;
 
+                const d = new Date(session.date);
+                const timestamp = Number.isNaN(d.getTime()) ? '' : `${d.toLocaleDateString()} ${d.toLocaleTimeString()}`;
+
                 const li = document.createElement('li');
-                li.innerHTML = `<strong>${t.logTotal}: ${formatTime(session.elapsedTime)}</strong> | ${t.logTarget}: ${targetLabel} | ${statusNote} <span class="history-time">(${session.date.toLocaleTimeString()})</span>`;
+                li.innerHTML = `<strong>${t.logTotal}: ${formatTime(session.elapsedTime)}</strong> | ${t.logTarget}: ${targetLabel} | ${statusNote} <span class="history-time">(${timestamp})</span>`;
                 historyLog.appendChild(li);
             }
         }
@@ -452,6 +475,8 @@
                 const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
                 currentTheme = prefersDark ? 'dark' : 'light';
             }
+
+            sessions = loadSessions();
 
             applyTheme();
             applyTranslations();
@@ -623,8 +648,12 @@
                 targetVal: parseInt(targetTimerSelect.value, 10) || 0,
                 cMin: parseInt(customMinInput.value, 10) || 0,
                 cSec: parseInt(customSecInput.value, 10) || 0,
-                date: new Date()
+                date: new Date().toISOString()
             });
+            if (sessions.length > MAX_SESSIONS) {
+                sessions = sessions.slice(-MAX_SESSIONS);
+            }
+            saveSessions();
 
             renderHistory();
 

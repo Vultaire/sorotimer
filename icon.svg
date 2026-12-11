@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#f4f0e8"/>
+  <rect x="56" y="56" width="400" height="400" rx="28" fill="#202221"/>
+  <rect x="86" y="86" width="340" height="340" rx="10" fill="#f4f0e8"/>
+  <rect x="249" y="86" width="14" height="340" fill="#8f918d"/>
+  <rect x="86" y="176" width="340" height="8.4" fill="#d9dad5"/>
+  <rect x="86" y="184.4" width="340" height="8.4" fill="#8f918d"/>
+  <rect x="86" y="192.8" width="340" height="7.2" fill="#e5e5df"/>
+  <rect x="86" y="176" width="340" height="24" fill="none" stroke="#202221" stroke-width="2"/>
+  <g stroke="#4a2c1f" stroke-width="4" stroke-linejoin="miter">
+    <!-- Upper bead (5) -->
+    <path d="M168 146 L224.3 118 L287.7 118 L344 146 Z" fill="#b68158"/>
+    <path d="M168 146 L344 146 L287.7 174 L224.3 174 Z" fill="#74482f"/>
+    <!-- Lower bead 1 (up) -->
+    <path d="M168 230 L224.3 202 L287.7 202 L344 230 Z" fill="#b68158"/>
+    <path d="M168 230 L344 230 L287.7 258 L224.3 258 Z" fill="#74482f"/>
+    <!-- Lower bead 2 (up) -->
+    <path d="M168 288 L224.3 260 L287.7 260 L344 288 Z" fill="#b68158"/>
+    <path d="M168 288 L344 288 L287.7 316 L224.3 316 Z" fill="#74482f"/>
+    <!-- Lower bead 3 (down) -->
+    <path d="M168 396 L224.3 368 L287.7 368 L344 396 Z" fill="#b68158"/>
+    <path d="M168 396 L344 396 L287.7 424 L224.3 424 Z" fill="#74482f"/>
+  </g>
+</svg>

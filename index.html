@@ -77,7 +77,7 @@
             gap: 8px;
             margin-bottom: 10px;
         }
-        .lang-select, .theme-toggle {
+        .lang-select, .theme-toggle, .install-button {
             padding: 5px 10px;
             font-size: 0.95rem;
             border-radius: 4px;
@@ -86,8 +86,85 @@
             border: 1px solid var(--input-border);
             cursor: pointer;
         }
-        .theme-toggle:hover {
+        .theme-toggle:hover, .install-button:hover {
             background-color: var(--surface-bg);
+        }
+        .install-button {
+            border-color: var(--accent-color);
+            color: var(--accent-color);
+            font-weight: 600;
+        }
+
+        /* Install Modal */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.55);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 1000;
+        }
+        .modal-dialog {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            max-width: 440px;
+            width: 100%;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .modal-header h2 {
+            margin: 0;
+            font-size: 1.25rem;
+        }
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--muted-text);
+            font-size: 1.5rem;
+            line-height: 1;
+            cursor: pointer;
+            padding: 0 4px;
+        }
+        .modal-body {
+            line-height: 1.5;
+        }
+        .modal-body ol {
+            padding-left: 20px;
+            margin: 10px 0;
+        }
+        .modal-body li {
+            margin-bottom: 6px;
+        }
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 16px;
+        }
+        .modal-btn {
+            padding: 8px 16px;
+            font-size: 0.95rem;
+            border-radius: 5px;
+            border: 1px solid var(--input-border);
+            background-color: var(--surface-bg);
+            color: var(--text-color);
+            cursor: pointer;
+        }
+        .modal-btn-primary {
+            background-color: var(--start-bg);
+            border-color: var(--start-bg);
+            color: #ffffff;
+            font-weight: 600;
         }
 
         .start-button {
@@ -185,6 +262,7 @@
 <body>
 
     <div class="top-bar">
+        <button id="installBtn" class="install-button hidden" type="button" data-i18n="btnGetApp">Get the app!</button>
         <button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle theme"></button>
         <select id="langSelect" class="lang-select" aria-label="Language">
             <option value="en">English</option>
@@ -238,6 +316,20 @@
         <div class="instruction" data-i18n="instrStop">or press the <strong>Spacebar</strong> to stop</div>
     </div>
 
+    <div id="installModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h2 id="installModalTitle" data-i18n="installTitle">Install SoroTimer</h2>
+                <button id="installModalX" class="modal-close" type="button" aria-label="Close">&times;</button>
+            </div>
+            <div id="installModalBody" class="modal-body"></div>
+            <div class="modal-actions">
+                <button id="installPromptBtn" class="modal-btn modal-btn-primary hidden" type="button" data-i18n="btnInstallNow">Install</button>
+                <button id="installModalClose" class="modal-btn" type="button" data-i18n="btnClose">Close</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         const STORAGE_KEY = 'sorotimer_prefs';
         const HISTORY_KEY = 'sorotimer_history';
@@ -259,6 +351,14 @@
                 volumeLabel: "Volume: ",
                 themeLight: "☀️ Light",
                 themeDark: "🌙 Dark",
+                btnGetApp: "Get the app!",
+                installTitle: "Install SoroTimer",
+                btnInstallNow: "Install",
+                btnClose: "Close",
+                installIosSafari: "<p>Install SoroTimer on your Home Screen for quick, offline access:</p><ol><li>Tap the <strong>Share</strong> button in Safari's toolbar.</li><li>Scroll down and tap <strong>Add to Home Screen</strong>.</li><li>Tap <strong>Add</strong> to confirm.</li></ol>",
+                installIosOther: "<p>On iPhone and iPad, installing web apps requires <strong>Safari</strong>:</p><ol><li>Open this page in <strong>Safari</strong>.</li><li>Tap the <strong>Share</strong> button in the toolbar.</li><li>Tap <strong>Add to Home Screen</strong>.</li></ol>",
+                installAndroid: "<p>Install SoroTimer on your Home Screen for quick, offline access:</p><ol><li>Tap your browser's menu button (<strong>&#8942;</strong>).</li><li>Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li></ol>",
+                installAndroidPrompt: "<p>Tap <strong>Install</strong> below to add SoroTimer to your Home Screen for quick, offline access.</p>",
                 btnStart: "Start Training",
                 instrStart: "or press the <strong>Spacebar</strong> to start",
                 historyTitle: "Session History",
@@ -284,6 +384,14 @@
                 volumeLabel: "音量: ",
                 themeLight: "☀️ ライト",
                 themeDark: "🌙 ダーク",
+                btnGetApp: "アプリを入手",
+                installTitle: "そろタイマーをインストール",
+                btnInstallNow: "インストール",
+                btnClose: "閉じる",
+                installIosSafari: "<p>ホーム画面に追加すると、オフラインでもアプリとしてすぐに起動できます：</p><ol><li>Safariのツールバーにある<strong>共有</strong>ボタンをタップします。</li><li>下にスクロールして<strong>ホーム画面に追加</strong>をタップします。</li><li>右上の<strong>追加</strong>をタップして完了です。</li></ol>",
+                installIosOther: "<p>iPhone・iPadでWebアプリをインストールするには<strong>Safari</strong>が必要です：</p><ol><li>このページを<strong>Safari</strong>で開きます。</li><li>ツールバーの<strong>共有</strong>ボタンをタップします。</li><li><strong>ホーム画面に追加</strong>をタップします。</li></ol>",
+                installAndroid: "<p>ホーム画面に追加すると、オフラインでもアプリとしてすぐに起動できます：</p><ol><li>ブラウザ右上のメニュー（<strong>&#8942;</strong>）をタップします。</li><li><strong>アプリをインストール</strong>または<strong>ホーム画面に追加</strong>をタップします。</li></ol>",
+                installAndroidPrompt: "<p>下の<strong>インストール</strong>をタップして、ホーム画面にそろタイマーを追加できます。</p>",
                 btnStart: "トレーニング開始",
                 instrStart: "または<strong>スペースキー</strong>を押して開始",
                 historyTitle: "セッション履歴",
@@ -319,6 +427,15 @@
         const themeColorMeta = document.getElementById('themeColorMeta');
         const appleAppTitleMeta = document.getElementById('appleAppTitleMeta');
         const manifestLink = document.getElementById('manifestLink');
+        const installBtn = document.getElementById('installBtn');
+        const installModal = document.getElementById('installModal');
+        const installModalBody = document.getElementById('installModalBody');
+        const installPromptBtn = document.getElementById('installPromptBtn');
+        const installModalClose = document.getElementById('installModalClose');
+        const installModalX = document.getElementById('installModalX');
+
+        let deferredInstallPrompt = null;
+        const mobilePlatform = detectMobilePlatform();
 
         const startBtn = document.getElementById('startBtn');
         const stopBtn = document.getElementById('stopBtn');
@@ -378,6 +495,59 @@
             }
         }
 
+        function isStandalonePWA() {
+            return window.matchMedia('(display-mode: standalone)').matches ||
+                window.navigator.standalone === true ||
+                document.referrer.startsWith('android-app://');
+        }
+
+        function detectMobilePlatform() {
+            const ua = navigator.userAgent || '';
+            const isIPadOS = (navigator.platform === 'MacIntel' || /Macintosh/i.test(ua)) && navigator.maxTouchPoints > 1;
+            if (/iPhone|iPad|iPod/i.test(ua) || isIPadOS) {
+                const isSafari = /Safari/i.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo/i.test(ua);
+                return isSafari ? 'ios-safari' : 'ios-other';
+            }
+            if (/Android/i.test(ua)) {
+                return 'android';
+            }
+            return null;
+        }
+
+        function updateInstallButtonVisibility() {
+            if (mobilePlatform && !isStandalonePWA()) {
+                installBtn.classList.remove('hidden');
+            } else {
+                installBtn.classList.add('hidden');
+            }
+        }
+
+        function renderInstallModalContent() {
+            const t = i18n[currentLang];
+            if (mobilePlatform === 'ios-safari') {
+                installModalBody.innerHTML = t.installIosSafari;
+                installPromptBtn.classList.add('hidden');
+            } else if (mobilePlatform === 'ios-other') {
+                installModalBody.innerHTML = t.installIosOther;
+                installPromptBtn.classList.add('hidden');
+            } else if (deferredInstallPrompt) {
+                installModalBody.innerHTML = t.installAndroidPrompt;
+                installPromptBtn.classList.remove('hidden');
+            } else {
+                installModalBody.innerHTML = t.installAndroid;
+                installPromptBtn.classList.add('hidden');
+            }
+        }
+
+        function openInstallModal() {
+            renderInstallModalContent();
+            installModal.classList.remove('hidden');
+        }
+
+        function closeInstallModal() {
+            installModal.classList.add('hidden');
+        }
+
         // --- Theme & Translation ---
 
         function applyTheme() {
@@ -412,6 +582,10 @@
 
             if (isRunning && targetReached) {
                 timerStatus.textContent = i18n[currentLang].alertTimeUp;
+            }
+
+            if (!installModal.classList.contains('hidden')) {
+                renderInstallModalContent();
             }
 
             renderHistory();
@@ -489,6 +663,7 @@
 
             applyTheme();
             applyTranslations();
+            updateInstallButtonVisibility();
         }
 
         // --- Event Listeners ---
@@ -534,7 +709,36 @@
         customMinInput.addEventListener('change', savePrefs);
         customSecInput.addEventListener('change', savePrefs);
 
+        installBtn.addEventListener('click', openInstallModal);
+        installModalClose.addEventListener('click', closeInstallModal);
+        installModalX.addEventListener('click', closeInstallModal);
+        installModal.addEventListener('click', (e) => {
+            if (e.target === installModal) closeInstallModal();
+        });
+        installPromptBtn.addEventListener('click', async () => {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+            closeInstallModal();
+        });
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+        });
+
+        window.addEventListener('appinstalled', () => {
+            deferredInstallPrompt = null;
+            installBtn.classList.add('hidden');
+            closeInstallModal();
+        });
+
         document.addEventListener('keydown', function(event) {
+            if (event.code === 'Escape' && !installModal.classList.contains('hidden')) {
+                closeInstallModal();
+                return;
+            }
             if (event.code === 'Space') {
                 if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT') return;
 

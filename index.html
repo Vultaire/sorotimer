@@ -6,8 +6,9 @@
     <meta name="theme-color" id="themeColorMeta" content="#ffffff">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" id="appleAppTitleMeta" content="SoroTimer">
     <title>SoroTimer - Soroban Training Stopwatch</title>
-    <link rel="manifest" href="manifest.json">
+    <link rel="manifest" id="manifestLink" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
     <link rel="apple-touch-icon" href="icon-180.png">
     <style>
@@ -246,6 +247,7 @@
         const i18n = {
             en: {
                 pageTitle: "SoroTimer - Soroban Training Stopwatch",
+                shortTitle: "SoroTimer",
                 appTitle: "Soroban Training Stopwatch",
                 appDesc: "Time your overall session while tracking your target limit.",
                 targetLimit: "Target Limit: ",
@@ -270,6 +272,7 @@
             },
             ja: {
                 pageTitle: "そろタイマー：そろばんトレーニングストップウォッチ",
+                shortTitle: "そろタイマー",
                 appTitle: "そろばんトレーニングストップウォッチ",
                 appDesc: "目標時間を追跡しながら、全体のセッション時間を計測します。",
                 targetLimit: "目標時間: ",
@@ -314,6 +317,8 @@
         const langSelect = document.getElementById('langSelect');
         const themeToggle = document.getElementById('themeToggle');
         const themeColorMeta = document.getElementById('themeColorMeta');
+        const appleAppTitleMeta = document.getElementById('appleAppTitleMeta');
+        const manifestLink = document.getElementById('manifestLink');
 
         const startBtn = document.getElementById('startBtn');
         const stopBtn = document.getElementById('stopBtn');
@@ -388,6 +393,8 @@
 
         function applyTranslations() {
             document.title = i18n[currentLang].pageTitle;
+            appleAppTitleMeta.setAttribute('content', i18n[currentLang].shortTitle);
+            manifestLink.setAttribute('href', currentLang === 'ja' ? 'manifest.ja.json' : 'manifest.json');
 
             document.querySelectorAll('[data-i18n]').forEach(el => {
                 const key = el.getAttribute('data-i18n');

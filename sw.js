@@ -1,8 +1,9 @@
-const CACHE_NAME = 'sorotimer-v2';
+const CACHE_NAME = 'sorotimer-v3';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
+  './manifest.ja.json',
   './icon.svg',
   './icon-180.png',
   './icon-192.png',

@@ -1,6 +1,6 @@
 {
-  "name": "Soroban Training Stopwatch",
-  "short_name": "Sorotimer",
+  "name": "SoroTimer - Soroban Training Stopwatch",
+  "short_name": "SoroTimer",
   "description": "Time your overall soroban session while tracking your target limit.",
   "start_url": "./",
   "scope": "./",

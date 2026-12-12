@@ -1491,6 +1491,7 @@
         function stopTraining() {
             if (!isRunning) return;
 
+            elapsedTime = Date.now() - startTime;
             clearInterval(timerInterval);
             timerInterval = null;
             isRunning = false;

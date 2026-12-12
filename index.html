@@ -314,8 +314,7 @@
     </div>
 
     <div id="setupView">
-        <h1 data-i18n="appTitle">Soroban Training Stopwatch</h1>
-        <p data-i18n="appDesc">Time your overall session while tracking your target limit.</p>
+        <h1 data-i18n="shortTitle">SoroTimer</h1>
         <hr>
 
         <div class="settings">
@@ -399,8 +398,6 @@
             en: {
                 pageTitle: "SoroTimer - Soroban Training Stopwatch",
                 shortTitle: "SoroTimer",
-                appTitle: "Soroban Training Stopwatch",
-                appDesc: "Time your overall session while tracking your target limit.",
                 targetLimit: "Target Limit: ",
                 opt7m: "7 Minutes (Soroban Standard)",
                 opt3m: "3 Minutes (Anzan / Flash)",
@@ -437,8 +434,6 @@
             ja: {
                 pageTitle: "そろタイマー：そろばんトレーニングストップウォッチ",
                 shortTitle: "そろタイマー",
-                appTitle: "そろばんトレーニングストップウォッチ",
-                appDesc: "目標時間を追跡しながら、全体のセッション時間を計測します。",
                 targetLimit: "目標時間: ",
                 opt7m: "7分 (そろばん標準)",
                 opt3m: "3分 (暗算 / フラッシュ)",
@@ -763,6 +758,9 @@
             applyTheme();
             applyTranslations();
             updateInstallButtonVisibility();
+            if (mobilePlatform) {
+                document.querySelectorAll('.instruction').forEach(el => el.classList.add('hidden'));
+            }
         }
 
         // --- Event Listeners ---

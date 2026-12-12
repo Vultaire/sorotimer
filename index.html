@@ -334,7 +334,7 @@
 </head>
 <body>
 
-    <div class="top-bar">
+    <div id="topBar" class="top-bar">
         <button id="installBtn" class="install-button hidden" type="button" data-i18n="btnGetApp">Get the app!</button>
         <button id="howToUseBtn" class="how-to-btn" type="button" data-i18n="btnHowToUse">How to use</button>
         <button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle theme"></button>
@@ -531,6 +531,7 @@
         let pendingDeleteIndex = null;
 
         // DOM Elements
+        const topBar = document.getElementById('topBar');
         const setupView = document.getElementById('setupView');
         const runningView = document.getElementById('runningView');
         const langSelect = document.getElementById('langSelect');
@@ -1040,6 +1041,7 @@
             timerStatus.textContent = "";
             stopwatchDisplay.textContent = "00:00.0";
 
+            topBar.classList.add('hidden');
             setupView.classList.add('hidden');
             howToUseView.classList.add('hidden');
             howToUseBtn.classList.add('hidden');
@@ -1075,6 +1077,7 @@
             renderHistory();
 
             runningView.classList.add('hidden');
+            topBar.classList.remove('hidden');
             howToUseBtn.classList.remove('hidden');
             setupView.classList.remove('hidden');
         }

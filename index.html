@@ -7,7 +7,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" id="appleAppTitleMeta" content="SoroTimer">
-    <title>SoroTimer - Soroban Training Stopwatch</title>
+    <title>SoroTimer</title>
     <link rel="manifest" id="manifestLink" href="manifest.json">
     <link rel="icon" type="image/svg+xml" href="icon.svg">
     <link rel="apple-touch-icon" href="icon-180.png">
@@ -71,13 +71,25 @@
 
         /* Setup & History View Styles */
         .top-bar {
+            float: right;
             display: flex;
+            flex-wrap: wrap;
             justify-content: flex-end;
             align-items: center;
             gap: 8px;
-            margin-bottom: 10px;
+            margin-left: 12px;
+            margin-bottom: 8px;
         }
-        .lang-select, .theme-toggle, .install-button {
+        #setupView h1 {
+            margin-top: 0;
+        }
+        #setupView hr {
+            clear: both;
+        }
+        #runningView {
+            clear: both;
+        }
+        .lang-select, .theme-toggle, .install-button, .how-to-btn {
             padding: 5px 10px;
             font-size: 0.95rem;
             border-radius: 4px;
@@ -86,7 +98,7 @@
             border: 1px solid var(--input-border);
             cursor: pointer;
         }
-        .theme-toggle:hover, .install-button:hover {
+        .theme-toggle:hover, .install-button:hover, .how-to-btn:hover {
             background-color: var(--surface-bg);
         }
         .install-button {
@@ -306,6 +318,7 @@
 
     <div class="top-bar">
         <button id="installBtn" class="install-button hidden" type="button" data-i18n="btnGetApp">Get the app!</button>
+        <button id="howToUseBtn" class="how-to-btn" type="button" data-i18n="btnHowToUse">How to use</button>
         <button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle theme"></button>
         <select id="langSelect" class="lang-select" aria-label="Language">
             <option value="en">English</option>
@@ -372,6 +385,19 @@
         </div>
     </div>
 
+    <div id="howToUseModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="howToUseModalTitle">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h2 id="howToUseModalTitle" data-i18n="howToUseTitle">How to Use SoroTimer</h2>
+                <button id="howToUseModalX" class="modal-close" type="button" aria-label="Close">&times;</button>
+            </div>
+            <div id="howToUseModalBody" class="modal-body"></div>
+            <div class="modal-actions">
+                <button id="howToUseModalClose" class="modal-btn" type="button" data-i18n="btnClose">Close</button>
+            </div>
+        </div>
+    </div>
+
     <div id="confirmDeleteModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmDeleteTitle">
         <div class="modal-dialog">
             <div class="modal-header">
@@ -396,8 +422,10 @@
         // --- Translations Dictionary ---
         const i18n = {
             en: {
-                pageTitle: "SoroTimer - Soroban Training Stopwatch",
                 shortTitle: "SoroTimer",
+                btnHowToUse: "How to use",
+                howToUseTitle: "How to Use SoroTimer",
+                howToUseBody: "<p><strong>Why SoroTimer?</strong><br>Unlike a standard countdown timer that simply stops at zero, SoroTimer keeps counting after your target limit is reached. This lets you simulate exam conditions—marking where you reached the time limit—while still measuring your total time to finish.</p><ol><li>Choose a <strong>Target Limit</strong> (such as 7 minutes for Soroban or 3 minutes for Anzan) or set a custom time.</li><li>Press <strong>Start Training</strong> (or <strong>Spacebar</strong> on desktop) to begin.</li><li>When the target limit is reached, SoroTimer beeps and prompts you to mark your paper, while continuing to count up.</li><li>Press <strong>STOP</strong> when you finish all problems to record your total time and see how far under or over the limit you were.</li></ol>",
                 targetLimit: "Target Limit: ",
                 opt7m: "7 Minutes (Soroban Standard)",
                 opt3m: "3 Minutes (Anzan / Flash)",
@@ -432,8 +460,10 @@
                 btnCancel: "Cancel"
             },
             ja: {
-                pageTitle: "そろタイマー：そろばんトレーニングストップウォッチ",
                 shortTitle: "そろタイマー",
+                btnHowToUse: "使い方",
+                howToUseTitle: "そろタイマーの使い方",
+                howToUseBody: "<p><strong>そろタイマーの特徴</strong><br>一般的なカウントダウンタイマーと異なり、目標時間に達しても計測は止まりません。制限時間に達した時点で用紙に線を引きつつ、全問解き終えるまでの合計時間もあわせて計測できるため、検定試験の練習に最適です。</p><ol><li><strong>目標時間</strong>（そろばん標準の7分、暗算の3分、またはカスタム）を選びます。</li><li><strong>トレーニング開始</strong>（PCでは<strong>スペースキー</strong>）を押して計測を始めます。</li><li>目標時間に達するとアラームが鳴り、線を引く合図が表示されますが、計測はそのまま続きます。</li><li>すべて解き終えたら<strong>停止</strong>を押し、合計時間や目標との差を履歴に記録します。</li></ol>",
                 targetLimit: "目標時間: ",
                 opt7m: "7分 (そろばん標準)",
                 opt3m: "3分 (暗算 / フラッシュ)",
@@ -498,6 +528,11 @@
         const installPromptBtn = document.getElementById('installPromptBtn');
         const installModalClose = document.getElementById('installModalClose');
         const installModalX = document.getElementById('installModalX');
+        const howToUseBtn = document.getElementById('howToUseBtn');
+        const howToUseModal = document.getElementById('howToUseModal');
+        const howToUseModalBody = document.getElementById('howToUseModalBody');
+        const howToUseModalClose = document.getElementById('howToUseModalClose');
+        const howToUseModalX = document.getElementById('howToUseModalX');
         const confirmDeleteModal = document.getElementById('confirmDeleteModal');
         const confirmDeleteX = document.getElementById('confirmDeleteX');
         const confirmDeleteCancel = document.getElementById('confirmDeleteCancel');
@@ -617,6 +652,14 @@
             installModal.classList.add('hidden');
         }
 
+        function openHowToUseModal() {
+            howToUseModal.classList.remove('hidden');
+        }
+
+        function closeHowToUseModal() {
+            howToUseModal.classList.add('hidden');
+        }
+
         function openConfirmDeleteModal(index) {
             pendingDeleteIndex = index;
             confirmDeleteModal.classList.remove('hidden');
@@ -641,9 +684,10 @@
         }
 
         function applyTranslations() {
-            document.title = i18n[currentLang].pageTitle;
+            document.title = i18n[currentLang].shortTitle;
             appleAppTitleMeta.setAttribute('content', i18n[currentLang].shortTitle);
             manifestLink.setAttribute('href', currentLang === 'ja' ? 'manifest.ja.json' : 'manifest.json');
+            howToUseModalBody.innerHTML = i18n[currentLang].howToUseBody;
 
             document.querySelectorAll('[data-i18n]').forEach(el => {
                 const key = el.getAttribute('data-i18n');
@@ -812,6 +856,12 @@
         installModal.addEventListener('click', (e) => {
             if (e.target === installModal) closeInstallModal();
         });
+        howToUseBtn.addEventListener('click', openHowToUseModal);
+        howToUseModalClose.addEventListener('click', closeHowToUseModal);
+        howToUseModalX.addEventListener('click', closeHowToUseModal);
+        howToUseModal.addEventListener('click', (e) => {
+            if (e.target === howToUseModal) closeHowToUseModal();
+        });
         confirmDeleteCancel.addEventListener('click', closeConfirmDeleteModal);
         confirmDeleteX.addEventListener('click', closeConfirmDeleteModal);
         confirmDeleteModal.addEventListener('click', (e) => {
@@ -850,13 +900,17 @@
                     closeConfirmDeleteModal();
                     return;
                 }
+                if (!howToUseModal.classList.contains('hidden')) {
+                    closeHowToUseModal();
+                    return;
+                }
                 if (!installModal.classList.contains('hidden')) {
                     closeInstallModal();
                     return;
                 }
             }
             if (event.code === 'Space') {
-                if (!confirmDeleteModal.classList.contains('hidden') || !installModal.classList.contains('hidden')) return;
+                if (!confirmDeleteModal.classList.contains('hidden') || !howToUseModal.classList.contains('hidden') || !installModal.classList.contains('hidden')) return;
                 if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT') return;
 
                 event.preventDefault();

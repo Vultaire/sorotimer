@@ -166,6 +166,16 @@
             color: #ffffff;
             font-weight: 600;
         }
+        .modal-btn-danger {
+            background-color: var(--stop-bg);
+            border-color: var(--stop-bg);
+            color: #ffffff;
+            font-weight: 600;
+        }
+        .modal-btn-danger:hover {
+            background-color: var(--stop-hover);
+            border-color: var(--stop-hover);
+        }
 
         .start-button {
             font-size: 1.2rem;
@@ -257,6 +267,39 @@
             color: var(--subtle-text);
             font-size: 0.9em;
         }
+        #historyLog {
+            list-style: none;
+            padding-left: 0;
+            margin: 10px 0 0;
+        }
+        .history-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .history-item-text {
+            flex: 1;
+            min-width: 0;
+        }
+        .history-delete-btn {
+            background: none;
+            border: 1px solid transparent;
+            border-radius: 4px;
+            color: var(--muted-text);
+            cursor: pointer;
+            padding: 4px 8px;
+            font-size: 1rem;
+            line-height: 1;
+            flex-shrink: 0;
+        }
+        .history-delete-btn:hover {
+            background-color: var(--surface-bg);
+            border-color: var(--border-color);
+            color: var(--stop-bg);
+        }
     </style>
 </head>
 <body>
@@ -330,6 +373,22 @@
         </div>
     </div>
 
+    <div id="confirmDeleteModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="confirmDeleteTitle">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h2 id="confirmDeleteTitle" data-i18n="deleteConfirmTitle">Delete Session</h2>
+                <button id="confirmDeleteX" class="modal-close" type="button" aria-label="Close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p data-i18n="deleteConfirmMessage">Are you sure you want to delete this session?</p>
+            </div>
+            <div class="modal-actions">
+                <button id="confirmDeleteCancel" class="modal-btn" type="button" data-i18n="btnCancel">Cancel</button>
+                <button id="confirmDeleteBtn" class="modal-btn modal-btn-danger" type="button" data-i18n="btnConfirmDelete">Delete</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         const STORAGE_KEY = 'sorotimer_prefs';
         const HISTORY_KEY = 'sorotimer_history';
@@ -368,7 +427,12 @@
                 logTotal: "Total Time",
                 logTarget: "Target",
                 logUnder: "Completed under limit.",
-                logOver: "Exceeded limit by "
+                logOver: "Exceeded limit by ",
+                btnDeleteSession: "Delete",
+                deleteConfirmTitle: "Delete Session",
+                deleteConfirmMessage: "Are you sure you want to delete this session?",
+                btnConfirmDelete: "Delete",
+                btnCancel: "Cancel"
             },
             ja: {
                 pageTitle: "そろタイマー：そろばんトレーニングストップウォッチ",
@@ -401,7 +465,12 @@
                 logTotal: "合計時間",
                 logTarget: "目標",
                 logUnder: "制限時間内に完了。",
-                logOver: "制限時間を超過: "
+                logOver: "制限時間を超過: ",
+                btnDeleteSession: "削除",
+                deleteConfirmTitle: "セッションの削除",
+                deleteConfirmMessage: "このセッションを削除してもよろしいですか？",
+                btnConfirmDelete: "削除",
+                btnCancel: "キャンセル"
             }
         };
 
@@ -418,6 +487,7 @@
 
         // Data array for session history
         let sessions = [];
+        let pendingDeleteIndex = null;
 
         // DOM Elements
         const setupView = document.getElementById('setupView');
@@ -433,6 +503,10 @@
         const installPromptBtn = document.getElementById('installPromptBtn');
         const installModalClose = document.getElementById('installModalClose');
         const installModalX = document.getElementById('installModalX');
+        const confirmDeleteModal = document.getElementById('confirmDeleteModal');
+        const confirmDeleteX = document.getElementById('confirmDeleteX');
+        const confirmDeleteCancel = document.getElementById('confirmDeleteCancel');
+        const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
 
         let deferredInstallPrompt = null;
         const mobilePlatform = detectMobilePlatform();
@@ -548,6 +622,16 @@
             installModal.classList.add('hidden');
         }
 
+        function openConfirmDeleteModal(index) {
+            pendingDeleteIndex = index;
+            confirmDeleteModal.classList.remove('hidden');
+        }
+
+        function closeConfirmDeleteModal() {
+            pendingDeleteIndex = null;
+            confirmDeleteModal.classList.add('hidden');
+        }
+
         // --- Theme & Translation ---
 
         function applyTheme() {
@@ -615,7 +699,22 @@
                 const timestamp = Number.isNaN(d.getTime()) ? '' : `${d.toLocaleDateString()} ${d.toLocaleTimeString()}`;
 
                 const li = document.createElement('li');
-                li.innerHTML = `<strong>${t.logTotal}: ${formatTime(session.elapsedTime)}</strong> | ${t.logTarget}: ${targetLabel} | ${statusNote} <span class="history-time">(${timestamp})</span>`;
+                li.className = 'history-item';
+
+                const textSpan = document.createElement('span');
+                textSpan.className = 'history-item-text';
+                textSpan.innerHTML = `<strong>${t.logTotal}: ${formatTime(session.elapsedTime)}</strong> | ${t.logTarget}: ${targetLabel} | ${statusNote} <span class="history-time">(${timestamp})</span>`;
+
+                const deleteBtn = document.createElement('button');
+                deleteBtn.type = 'button';
+                deleteBtn.className = 'history-delete-btn';
+                deleteBtn.textContent = '🗑️';
+                deleteBtn.title = t.btnDeleteSession;
+                deleteBtn.setAttribute('aria-label', t.btnDeleteSession);
+                deleteBtn.addEventListener('click', () => openConfirmDeleteModal(i));
+
+                li.appendChild(textSpan);
+                li.appendChild(deleteBtn);
                 historyLog.appendChild(li);
             }
         }
@@ -715,6 +814,19 @@
         installModal.addEventListener('click', (e) => {
             if (e.target === installModal) closeInstallModal();
         });
+        confirmDeleteCancel.addEventListener('click', closeConfirmDeleteModal);
+        confirmDeleteX.addEventListener('click', closeConfirmDeleteModal);
+        confirmDeleteModal.addEventListener('click', (e) => {
+            if (e.target === confirmDeleteModal) closeConfirmDeleteModal();
+        });
+        confirmDeleteBtn.addEventListener('click', () => {
+            if (pendingDeleteIndex !== null && pendingDeleteIndex >= 0 && pendingDeleteIndex < sessions.length) {
+                sessions.splice(pendingDeleteIndex, 1);
+                saveSessions();
+                renderHistory();
+            }
+            closeConfirmDeleteModal();
+        });
         installPromptBtn.addEventListener('click', async () => {
             if (!deferredInstallPrompt) return;
             deferredInstallPrompt.prompt();
@@ -735,11 +847,18 @@
         });
 
         document.addEventListener('keydown', function(event) {
-            if (event.code === 'Escape' && !installModal.classList.contains('hidden')) {
-                closeInstallModal();
-                return;
+            if (event.code === 'Escape') {
+                if (!confirmDeleteModal.classList.contains('hidden')) {
+                    closeConfirmDeleteModal();
+                    return;
+                }
+                if (!installModal.classList.contains('hidden')) {
+                    closeInstallModal();
+                    return;
+                }
             }
             if (event.code === 'Space') {
+                if (!confirmDeleteModal.classList.contains('hidden') || !installModal.classList.contains('hidden')) return;
                 if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT') return;
 
                 event.preventDefault();

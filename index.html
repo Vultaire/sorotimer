@@ -237,6 +237,19 @@
             font-variant-numeric: tabular-nums;
             color: var(--muted-text);
         }
+        .test-sound-btn {
+            padding: 4px 10px;
+            font-size: 0.95rem;
+            border-radius: 4px;
+            background-color: var(--input-bg);
+            color: var(--text-color);
+            border: 1px solid var(--input-border);
+            cursor: pointer;
+            line-height: 1.2;
+        }
+        .test-sound-btn:hover {
+            background-color: var(--surface-bg);
+        }
 
         /* Custom Timer Inputs */
         #customControls {
@@ -428,6 +441,19 @@
             </div>
 
             <div class="setting-row">
+                <label for="soundSelect"><strong data-i18n="soundLabel">Sound: </strong></label>
+                <select id="soundSelect" style="font-size: 1.05rem;">
+                    <option value="tripleBeep" selected data-i18n="soundTripleBeep">Study Timer (Triple Beep)</option>
+                    <option value="classic" data-i18n="soundClassic">Single Beep</option>
+                    <option value="softBell" data-i18n="soundSoftBell">Soft Bell</option>
+                    <option value="twoToneDown" data-i18n="soundTwoToneDown">Two-Tone Chime (Descending)</option>
+                    <option value="twoToneUp" data-i18n="soundTwoToneUp">Two-Tone Chime (Ascending)</option>
+                    <option value="woodblock" data-i18n="soundWoodblock">Woodblock</option>
+                </select>
+                <button id="testSoundBtn" class="test-sound-btn" type="button" title="Test sound" aria-label="Test sound">🔊</button>
+            </div>
+
+            <div class="setting-row">
                 <label for="volumeSlider"><strong data-i18n="volumeLabel">Volume: </strong></label>
                 <input type="range" id="volumeSlider" class="volume-slider" min="0" max="100" value="80">
                 <span id="volumeValue" class="volume-value">80%</span>
@@ -515,6 +541,14 @@
                 optCustom: "Custom...",
                 minLabel: " min",
                 secLabel: " sec",
+                soundLabel: "Sound: ",
+                soundTripleBeep: "Study Timer (Triple Beep)",
+                soundClassic: "Single Beep",
+                soundSoftBell: "Soft Bell",
+                soundTwoToneDown: "Two-Tone Chime (Descending)",
+                soundTwoToneUp: "Two-Tone Chime (Ascending)",
+                soundWoodblock: "Woodblock",
+                btnTestSoundLabel: "Test sound",
                 volumeLabel: "Volume: ",
                 themeLight: "☀️ Light",
                 themeDark: "🌙 Dark",
@@ -561,6 +595,14 @@
                 optCustom: "カスタム...",
                 minLabel: " 分",
                 secLabel: " 秒",
+                soundLabel: "アラーム音: ",
+                soundTripleBeep: "学習タイマー（ピピピッ）",
+                soundClassic: "シンプル（ピッ）",
+                soundSoftBell: "ベル（チーン）",
+                soundTwoToneDown: "チャイム（ピンポーン）",
+                soundTwoToneUp: "チャイム（上昇）",
+                soundWoodblock: "ウッドブロック",
+                btnTestSoundLabel: "試し鳴らし",
                 volumeLabel: "音量: ",
                 themeLight: "☀️ ライト",
                 themeDark: "🌙 ダーク",
@@ -607,6 +649,14 @@
                 optCustom: "じぶんで きめる...",
                 minLabel: " ふん",
                 secLabel: " びょう",
+                soundLabel: "おと: ",
+                soundTripleBeep: "ピピピッ",
+                soundClassic: "ピー",
+                soundSoftBell: "チーン（ベル）",
+                soundTwoToneDown: "ピンポーン",
+                soundTwoToneUp: "チャイム（あがる）",
+                soundWoodblock: "コンコン（きの おと）",
+                btnTestSoundLabel: "おとを きく",
                 volumeLabel: "おとのおおきさ: ",
                 themeLight: "☀️ あかるい",
                 themeDark: "🌙 くらい",
@@ -652,6 +702,7 @@
         let currentLang = 'en';
         let currentTheme = 'light';
         let currentVolume = 80;
+        let currentSound = 'tripleBeep';
         let audioCtx = null;
 
         // Data array for session history
@@ -700,6 +751,8 @@
         const customControls = document.getElementById('customControls');
         const customMinInput = document.getElementById('customMin');
         const customSecInput = document.getElementById('customSec');
+        const soundSelect = document.getElementById('soundSelect');
+        const testSoundBtn = document.getElementById('testSoundBtn');
         const volumeSlider = document.getElementById('volumeSlider');
         const volumeValue = document.getElementById('volumeValue');
         const historyLog = document.getElementById('historyLog');
@@ -723,6 +776,7 @@
                     target: targetTimerSelect.value,
                     customMin: customMinInput.value,
                     customSec: customSecInput.value,
+                    sound: currentSound,
                     volume: currentVolume
                 };
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
@@ -882,6 +936,8 @@
             });
 
             document.documentElement.lang = currentLang.startsWith('ja') ? 'ja' : 'en';
+            testSoundBtn.title = i18n[currentLang].btnTestSoundLabel;
+            testSoundBtn.setAttribute('aria-label', i18n[currentLang].btnTestSoundLabel);
             updateThemeButtonLabel();
 
             if (isRunning && targetReached) {
@@ -969,6 +1025,13 @@
             if (prefs.customMin !== undefined) customMinInput.value = prefs.customMin;
             if (prefs.customSec !== undefined) customSecInput.value = prefs.customSec;
 
+            // Sound
+            const validSounds = ['tripleBeep', 'classic', 'softBell', 'twoToneDown', 'twoToneUp', 'woodblock'];
+            if (prefs.sound && validSounds.includes(prefs.sound)) {
+                currentSound = prefs.sound;
+            }
+            soundSelect.value = currentSound;
+
             // Volume
             if (typeof prefs.volume === 'number' && !Number.isNaN(prefs.volume)) {
                 currentVolume = Math.max(0, Math.min(100, prefs.volume));
@@ -1024,10 +1087,24 @@
             volumeValue.textContent = `${currentVolume}%`;
         });
 
+        soundSelect.addEventListener('change', (e) => {
+            currentSound = e.target.value;
+            savePrefs();
+            if (currentVolume > 0) {
+                playAlertSound();
+            }
+        });
+
+        testSoundBtn.addEventListener('click', () => {
+            if (currentVolume > 0) {
+                playAlertSound();
+            }
+        });
+
         volumeSlider.addEventListener('change', () => {
             savePrefs();
             if (currentVolume > 0) {
-                playBeep(0.15);
+                playAlertSound();
             }
         });
 
@@ -1140,29 +1217,106 @@
             return audioCtx;
         }
 
-        function playBeep(duration = 0.5) {
+        function playTone(ctx, { type = 'sine', freq = 880, start = 0, duration = 0.5, gain = 1, attack = 0.01, expDecay = false }) {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            const peak = Math.max(0.0001, (currentVolume / 100) * gain);
+
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, start);
+
+            g.gain.setValueAtTime(0.0001, start);
+            g.gain.linearRampToValueAtTime(peak, start + attack);
+
+            if (expDecay) {
+                g.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+            } else {
+                const holdEnd = Math.max(start + attack, start + duration - 0.03);
+                g.gain.setValueAtTime(peak, holdEnd);
+                g.gain.linearRampToValueAtTime(0.0001, start + duration);
+            }
+
+            osc.connect(g);
+            g.connect(ctx.destination);
+            osc.start(start);
+            osc.stop(start + duration + 0.02);
+        }
+
+        function playWoodblockTap(ctx, start) {
+            const peak = Math.max(0.0001, (currentVolume / 100) * 0.9);
+
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(920, start);
+            osc.frequency.exponentialRampToValueAtTime(680, start + 0.055);
+            gain.gain.setValueAtTime(0.0001, start);
+            gain.gain.linearRampToValueAtTime(peak, start + 0.004);
+            gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.09);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(start);
+            osc.stop(start + 0.1);
+
+            const bufferSize = Math.floor(ctx.sampleRate * 0.02);
+            const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.3));
+            }
+            const noise = ctx.createBufferSource();
+            noise.buffer = buffer;
+
+            const filter = ctx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(1600, start);
+            filter.Q.setValueAtTime(2.5, start);
+
+            const nGain = ctx.createGain();
+            nGain.gain.setValueAtTime(peak * 0.45, start);
+            nGain.gain.exponentialRampToValueAtTime(0.0001, start + 0.02);
+
+            noise.connect(filter);
+            filter.connect(nGain);
+            nGain.connect(ctx.destination);
+            noise.start(start);
+        }
+
+        const alertSounds = {
+            tripleBeep(ctx, now) {
+                for (let i = 0; i < 3; i++) {
+                    playTone(ctx, { type: 'triangle', freq: 1100, start: now + i * 0.15, duration: 0.085, gain: 0.9, attack: 0.005 });
+                }
+            },
+            classic(ctx, now) {
+                playTone(ctx, { type: 'triangle', freq: 880, start: now, duration: 0.5, gain: 1.0, attack: 0.005 });
+            },
+            softBell(ctx, now) {
+                playTone(ctx, { type: 'sine', freq: 880, start: now, duration: 1.2, gain: 0.85, attack: 0.008, expDecay: true });
+                playTone(ctx, { type: 'sine', freq: 880 * 2.756, start: now, duration: 0.55, gain: 0.22, attack: 0.005, expDecay: true });
+            },
+            twoToneDown(ctx, now) {
+                playTone(ctx, { type: 'sine', freq: 659.25, start: now, duration: 0.65, gain: 0.8, attack: 0.01, expDecay: true });
+                playTone(ctx, { type: 'sine', freq: 523.25, start: now + 0.22, duration: 0.9, gain: 0.85, attack: 0.01, expDecay: true });
+            },
+            twoToneUp(ctx, now) {
+                playTone(ctx, { type: 'sine', freq: 523.25, start: now, duration: 0.55, gain: 0.8, attack: 0.01, expDecay: true });
+                playTone(ctx, { type: 'sine', freq: 783.99, start: now + 0.18, duration: 0.9, gain: 0.85, attack: 0.01, expDecay: true });
+            },
+            woodblock(ctx, now) {
+                playWoodblockTap(ctx, now);
+                playWoodblockTap(ctx, now + 0.14);
+            }
+        };
+
+        function playAlertSound(soundName = currentSound) {
             if (currentVolume <= 0) return;
             try {
                 const ctx = ensureAudioContext();
                 if (!ctx) return;
 
-                const now = ctx.currentTime;
-                const oscillator = ctx.createOscillator();
-                const gainNode = ctx.createGain();
-                const peakGain = currentVolume / 100;
-
-                oscillator.type = 'triangle';
-                oscillator.frequency.setValueAtTime(880, now);
-
-                gainNode.gain.setValueAtTime(peakGain, now);
-                gainNode.gain.setValueAtTime(peakGain, Math.max(now, now + duration - 0.03));
-                gainNode.gain.linearRampToValueAtTime(0.001, now + duration);
-
-                oscillator.connect(gainNode);
-                gainNode.connect(ctx.destination);
-
-                oscillator.start(now);
-                oscillator.stop(now + duration);
+                const fn = alertSounds[soundName] || alertSounds.tripleBeep;
+                fn(ctx, ctx.currentTime);
             } catch (e) {
                 console.error("Audio playback failed", e);
             }
@@ -1198,7 +1352,7 @@
             if (!targetReached && elapsedTime >= targetMs) {
                 targetReached = true;
                 timerStatus.textContent = i18n[currentLang].alertTimeUp;
-                playBeep();
+                playAlertSound();
             }
         }
 

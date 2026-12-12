@@ -670,12 +670,14 @@
         function openHowToUseView() {
             if (isRunning) return;
             setupView.classList.add('hidden');
+            howToUseBtn.classList.add('hidden');
             howToUseView.classList.remove('hidden');
             window.scrollTo(0, 0);
         }
 
         function closeHowToUseView() {
             howToUseView.classList.add('hidden');
+            howToUseBtn.classList.remove('hidden');
             setupView.classList.remove('hidden');
         }
 

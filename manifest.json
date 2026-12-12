@@ -1,7 +1,7 @@
 {
   "name": "SoroTimer - Soroban Training Stopwatch",
   "short_name": "SoroTimer",
-  "description": "Time your overall soroban session while tracking your target limit.",
+  "description": "A combination timer and stopwatch for soroban practice.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

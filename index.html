@@ -270,6 +270,7 @@
 
         /* Running View Styles */
         #runningView {
+            position: relative;
             min-height: calc(100vh - 40px);
             min-height: calc(100dvh - 40px);
             display: flex;
@@ -278,7 +279,24 @@
             justify-content: center;
             text-align: center;
             box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
         }
+        .exit-timer-btn {
+            position: absolute;
+            top: 0;
+            left: 0;
+            background-color: var(--surface-bg);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 8px 14px;
+            font-size: 0.95rem;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+        .exit-timer-btn:hover { background-color: var(--border-color); }
         .large-timer {
             font-size: clamp(3rem, min(16vw, 24vh), 7rem);
             line-height: 1.1;
@@ -286,27 +304,36 @@
             margin: clamp(8px, 2.5vh, 20px) 0;
             font-weight: bold;
         }
-        .stop-button {
+        .timer-action-button {
             font-size: clamp(1.5rem, 5vh, 2.5rem);
             padding: clamp(12px, 3vh, 20px) clamp(36px, 8vw, 60px);
             cursor: pointer;
-            background-color: var(--stop-bg);
             color: white;
             border: none;
             border-radius: 8px;
+            touch-action: manipulation;
         }
-        .stop-button:hover { background-color: var(--stop-hover); }
+        .timer-action-button.is-start { background-color: var(--start-bg); }
+        .timer-action-button.is-start:hover { background-color: var(--start-hover); }
+        .timer-action-button.is-stop { background-color: var(--stop-bg); }
+        .timer-action-button.is-stop:hover { background-color: var(--stop-hover); }
 
         .alert-text {
-            color: var(--stop-bg);
+            color: var(--text-color);
             font-size: clamp(1.25rem, 4.5vh, 2rem);
             line-height: 1.25;
             font-weight: bold;
             min-height: clamp(1.8rem, 6vh, 3rem);
         }
+        .alert-text.is-alert {
+            color: var(--stop-bg);
+        }
         .instruction {
             color: var(--muted-text);
             font-size: 1.2rem;
+        }
+        @media (hover: none) and (pointer: coarse) {
+            .instruction { display: none; }
         }
         #runningView .instruction {
             margin-top: clamp(10px, 3vh, 30px);
@@ -461,7 +488,6 @@
         </div>
 
         <button id="startBtn" class="start-button" data-i18n="btnStart">Start Training</button>
-        <div class="instruction" data-i18n="instrStart">or press the <strong>Spacebar</strong> to start</div>
 
         <hr style="margin-top: 30px;">
 
@@ -473,11 +499,12 @@
     </div>
 
     <div id="runningView" class="hidden">
+        <button id="exitTimerBtn" class="exit-timer-btn" type="button" data-i18n="btnExitTimer">↩️ Exit</button>
         <div id="timerStatus" class="alert-text"></div>
         <div id="stopwatchDisplay" class="large-timer">00:00.0</div>
 
-        <button id="stopBtn" class="stop-button" data-i18n="btnStop">STOP</button>
-        <div class="instruction" data-i18n="instrStop">or press the <strong>Spacebar</strong> to stop</div>
+        <button id="timerActionBtn" class="timer-action-button is-start" type="button" data-i18n="btnTimerStart">START</button>
+        <div id="timerInstruction" class="instruction" data-i18n="instrStart">or press the <strong>Spacebar</strong> to start</div>
     </div>
 
     <div id="howToUseView" class="hidden">
@@ -534,7 +561,7 @@
                 btnHowToUse: "How to use",
                 btnBack: "Back",
                 howToUseTitle: "How to Use SoroTimer",
-                howToUseBody: "<p><strong>Why SoroTimer?</strong><br>SoroTimer is a combination timer and stopwatch. When the time limit is reached, it beeps like a timer, but keeps running like a stopwatch. This lets you practice under exam conditions—marking where you reached at the time limit—while still measuring your total time to finish.</p><ol><li>Choose a <strong>Target Limit</strong> (such as 7 minutes for Soroban or 3 minutes for Anzan) or set a custom time.</li><li>Press <strong>Start Training</strong> (or <strong>Spacebar</strong> on desktop) to begin.</li><li>When the target limit is reached, SoroTimer beeps while continuing to count up—quickly mark on your paper how far you reached, then continue solving the remaining problems.</li><li>Press <strong>STOP</strong> when you finish all problems to record your total time and see how far under or over the limit you were.</li></ol>",
+                howToUseBody: "<p><strong>Why SoroTimer?</strong><br>SoroTimer is a combination timer and stopwatch. When the time limit is reached, it beeps like a timer, but keeps running like a stopwatch. This lets you practice under exam conditions—marking where you reached at the time limit—while still measuring your total time to finish.</p><ol><li>Choose a <strong>Target Limit</strong> (such as 7 minutes for Soroban or 3 minutes for Anzan) or set a custom time.</li><li>Press <strong>Start Training</strong> to open the timer, then tap <strong>START</strong> (or press <strong>Spacebar</strong> on desktop) to begin.</li><li>When the target limit is reached, SoroTimer beeps while continuing to count up—quickly mark on your paper how far you reached, then continue solving the remaining problems.</li><li>Press <strong>STOP</strong> (or <strong>Spacebar</strong> on desktop) when you finish all problems to record your time and see your last time, or tap <strong>Exit</strong> to return to settings.</li></ol>",
                 targetLimit: "Target Limit: ",
                 opt7m: "7 Minutes (Soroban Standard)",
                 opt3m: "3 Minutes (Anzan / Flash)",
@@ -561,11 +588,14 @@
                 installAndroid: "<p>Install SoroTimer on your Home Screen for quick, offline access:</p><ol><li>Tap your browser's menu button (<strong>&#8942;</strong>).</li><li>Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li></ol>",
                 installAndroidPrompt: "<p>Tap <strong>Install</strong> below to add SoroTimer to your Home Screen for quick, offline access.</p>",
                 btnStart: "Start Training",
+                btnTimerStart: "START",
+                btnExitTimer: "↩️ Exit",
                 instrStart: "or press the <strong>Spacebar</strong> to start",
                 historyTitle: "Session History",
                 btnStop: "STOP",
                 instrStop: "or press the <strong>Spacebar</strong> to stop",
                 alertTimeUp: "TIME UP — MARK YOUR PAPER",
+                lastTimePrefix: "Last time: ",
                 logTotal: "Total Time",
                 logTarget: "Target",
                 logUnder: "Completed under limit.",
@@ -588,7 +618,7 @@
                 btnHowToUse: "使い方",
                 btnBack: "戻る",
                 howToUseTitle: "そろタイマーの使い方",
-                howToUseBody: "<p><strong>そろタイマーの特徴</strong><br>そろタイマーは、タイマーとストップウォッチを組み合わせたツールです。目標時間に達するとタイマーのようにアラームが鳴りますが、ストップウォッチのようにそのまま計測を続けます。制限時間に達した時点で印をつけつつ、全問解き終えるまでの合計時間も測れるため、検定試験の練習に最適です。</p><ol><li><strong>目標時間</strong>（そろばん標準の7分、暗算の3分、またはカスタム）を選びます。</li><li><strong>トレーニング開始</strong>（PCでは<strong>スペースキー</strong>）を押して計測を始めます。</li><li>目標時間に達するとアラームが鳴りますが、計測はそのまま続きます。その時点でどこまで解いたか用紙に素早く印（線）をつけ、残りの問題を続けて解いてください。</li><li>すべて解き終えたら<strong>停止</strong>を押し、合計時間や目標との差を履歴に記録します。</li></ol>",
+                howToUseBody: "<p><strong>そろタイマーの特徴</strong><br>そろタイマーは、タイマーとストップウォッチを組み合わせたツールです。目標時間に達するとタイマーのようにアラームが鳴りますが、ストップウォッチのようにそのまま計測を続けます。制限時間に達した時点で印をつけつつ、全問解き終えるまでの合計時間も測れるため、検定試験の練習に最適です。</p><ol><li><strong>目標時間</strong>（そろばん標準の7分、暗算の3分、またはカスタム）を選びます。</li><li><strong>トレーニング開始</strong>を押してタイマー画面を開き、<strong>開始</strong>（PCでは<strong>スペースキー</strong>）を押して計測を始めます。</li><li>目標時間に達するとアラームが鳴りますが、計測はそのまま続きます。その時点でどこまで解いたか用紙に素早く印（線）をつけ、残りの問題を続けて解いてください。</li><li>すべて解き終えたら<strong>停止</strong>（PCでは<strong>スペースキー</strong>）を押すと履歴に記録され前回の記録が表示されます。設定に戻るには<strong>もどる</strong>を押してください。</li></ol>",
                 targetLimit: "目標時間: ",
                 opt7m: "7分 (そろばん標準)",
                 opt3m: "3分 (暗算 / フラッシュ)",
@@ -615,11 +645,14 @@
                 installAndroid: "<p>ホーム画面に追加すると、オフラインでもアプリとしてすぐに起動できます：</p><ol><li>ブラウザ右上のメニュー（<strong>&#8942;</strong>）をタップします。</li><li><strong>アプリをインストール</strong>または<strong>ホーム画面に追加</strong>をタップします。</li></ol>",
                 installAndroidPrompt: "<p>下の<strong>インストール</strong>をタップして、ホーム画面にそろタイマーを追加できます。</p>",
                 btnStart: "トレーニング開始",
+                btnTimerStart: "開始",
+                btnExitTimer: "↩️ もどる",
                 instrStart: "または<strong>スペースキー</strong>を押して開始",
                 historyTitle: "セッション履歴",
                 btnStop: "停止",
                 instrStop: "または<strong>スペースキー</strong>を押して停止",
                 alertTimeUp: "目標時間です — 用紙に線を引いてください",
+                lastTimePrefix: "前回の記録: ",
                 logTotal: "合計時間",
                 logTarget: "目標",
                 logUnder: "制限時間内に完了。",
@@ -642,7 +675,7 @@
                 btnHowToUse: "つかいかた",
                 btnBack: "もどる",
                 howToUseTitle: "そろタイマーの つかいかた",
-                howToUseBody: "<p><strong>そろタイマーって なに？</strong><br>タイマーと ストップウォッチが いっしょに なった アプリです。きめた じかんに なると おとで しらせて くれますが、じかんは とまらずに そのまま かぞえつづけます。しけんの れんしゅうに ぴったりです。</p><ol><li><strong>もくひょうの じかん</strong>（そろばんの 7ふん、あんざんの 3ふん、または じぶんで きめる）を えらびます。</li><li><strong>スタート</strong>（パソコンでは <strong>スペースキー</strong>）を おして はじめます。</li><li>じかんに なると おとが なりますが、とけいは そのまま うごきつづけます。そのとき どこまで といたか かみに すばやく しるし（せん）を かいて、のこりの もんだいを つづけて ときましょう。</li><li>ぜんぶ おわったら <strong>ストップ</strong>を おします。ぜんぶで かかった じかんと、もくひょうとの ちがいが きろく されます。</li></ol>",
+                howToUseBody: "<p><strong>そろタイマーって なに？</strong><br>タイマーと ストップウォッチが いっしょに なった アプリです。きめた じかんに なると おとで しらせて くれますが、じかんは とまらずに そのまま かぞえつづけます。しけんの れんしゅうに ぴったりです。</p><ol><li><strong>もくひょうの じかん</strong>（そろばんの 7ふん、あんざんの 3ふん、または じぶんで きめる）を えらびます。</li><li><strong>スタート</strong>を おして タイマーの がめんを ひらき、<strong>スタート</strong>（パソコンでは <strong>スペースキー</strong>）を おして はじめます。</li><li>じかんに なると おとが なりますが、とけいは そのまま うごきつづけます。そのとき どこまで といたか かみに すばやく しるし（せん）を かいて、のこりの もんだいを つづけて ときましょう。</li><li>ぜんぶ おわったら <strong>ストップ</strong>（パソコンでは <strong>スペースキー</strong>）を おすと きろく されて まえの じかんが でます。せっていに もどるには <strong>もどる</strong>を おしてね。</li></ol>",
                 targetLimit: "もくひょう: ",
                 opt7m: "7ふん (そろばん)",
                 opt3m: "3ふん (あんざん / フラッシュ)",
@@ -669,11 +702,14 @@
                 installAndroid: "<p>ホームがめんに ついかすると、インターネットが ない ときでも すぐに つかえます：</p><ol><li>ブラウザ みぎうえの メニュー（<strong>&#8942;</strong>）を タップします。</li><li><strong>アプリを インストール</strong> または <strong>ホームがめんに ついか</strong>を タップします。</li></ol>",
                 installAndroidPrompt: "<p>したの <strong>いれる</strong>を タップすると、ホームがめんに そろタイマーを ついか できます。</p>",
                 btnStart: "スタート",
+                btnTimerStart: "スタート",
+                btnExitTimer: "↩️ もどる",
                 instrStart: "または <strong>スペースキー</strong>を おして スタート",
                 historyTitle: "きろく",
                 btnStop: "ストップ",
                 instrStop: "または <strong>スペースキー</strong>を おして ストップ",
                 alertTimeUp: "じかんです — かみに せんを ひいてね",
+                lastTimePrefix: "まえの きろく: ",
                 logTotal: "ぜんぶの じかん",
                 logTarget: "もくひょう",
                 logUnder: "じかんないに おわりました！",
@@ -696,6 +732,7 @@
         // State variables
         let startTime = null;
         let elapsedTime = 0;
+        let lastCompletedTimeMs = null;
         let timerInterval = null;
         let targetReached = false;
         let isRunning = false;
@@ -743,7 +780,9 @@
         const mobilePlatform = detectMobilePlatform();
 
         const startBtn = document.getElementById('startBtn');
-        const stopBtn = document.getElementById('stopBtn');
+        const exitTimerBtn = document.getElementById('exitTimerBtn');
+        const timerActionBtn = document.getElementById('timerActionBtn');
+        const timerInstruction = document.getElementById('timerInstruction');
         const stopwatchDisplay = document.getElementById('stopwatchDisplay');
         const timerStatus = document.getElementById('timerStatus');
 
@@ -940,8 +979,12 @@
             testSoundBtn.setAttribute('aria-label', i18n[currentLang].btnTestSoundLabel);
             updateThemeButtonLabel();
 
+            updateTimerActionUI();
+
             if (isRunning && targetReached) {
                 timerStatus.textContent = i18n[currentLang].alertTimeUp;
+            } else if (!isRunning && lastCompletedTimeMs !== null) {
+                timerStatus.textContent = i18n[currentLang].lastTimePrefix + formatTime(lastCompletedTimeMs);
             }
 
             if (!installModal.classList.contains('hidden')) {
@@ -1108,8 +1151,25 @@
             }
         });
 
-        startBtn.addEventListener('click', startTraining);
-        stopBtn.addEventListener('click', stopTraining);
+        startBtn.addEventListener('click', openTimerView);
+        exitTimerBtn.addEventListener('click', exitTimerView);
+        timerActionBtn.addEventListener('pointerdown', (e) => {
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
+            e.preventDefault();
+            if (isRunning) {
+                stopTraining();
+            } else {
+                startTraining();
+            }
+        });
+        timerActionBtn.addEventListener('click', (e) => {
+            if (e.detail !== 0) return;
+            if (isRunning) {
+                stopTraining();
+            } else {
+                startTraining();
+            }
+        });
 
         targetTimerSelect.addEventListener('change', (e) => {
             if (e.target.value === 'custom') {
@@ -1188,8 +1248,13 @@
                     closeInstallModal();
                     return;
                 }
+                if (!runningView.classList.contains('hidden') && !isRunning) {
+                    exitTimerView();
+                    return;
+                }
             }
             if (event.code === 'Space') {
+                if (runningView.classList.contains('hidden')) return;
                 if (!confirmDeleteModal.classList.contains('hidden') || !howToUseView.classList.contains('hidden') || !installModal.classList.contains('hidden')) return;
                 if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT') return;
 
@@ -1351,9 +1416,58 @@
             const targetMs = getTargetMs();
             if (!targetReached && elapsedTime >= targetMs) {
                 targetReached = true;
+                timerStatus.classList.add('is-alert');
                 timerStatus.textContent = i18n[currentLang].alertTimeUp;
                 playAlertSound();
             }
+        }
+
+        function updateTimerActionUI() {
+            const t = i18n[currentLang];
+            if (isRunning) {
+                timerActionBtn.textContent = t.btnStop;
+                timerActionBtn.classList.remove('is-start');
+                timerActionBtn.classList.add('is-stop');
+                timerInstruction.innerHTML = t.instrStop;
+                exitTimerBtn.classList.add('hidden');
+            } else {
+                timerActionBtn.textContent = t.btnTimerStart;
+                timerActionBtn.classList.remove('is-stop');
+                timerActionBtn.classList.add('is-start');
+                timerInstruction.innerHTML = t.instrStart;
+                exitTimerBtn.classList.remove('hidden');
+            }
+        }
+
+        function openTimerView() {
+            isRunning = false;
+            targetReached = false;
+            elapsedTime = 0;
+            lastCompletedTimeMs = null;
+
+            timerStatus.classList.remove('is-alert');
+            timerStatus.textContent = "";
+            stopwatchDisplay.textContent = "00:00.0";
+            updateTimerActionUI();
+
+            topBar.classList.add('hidden');
+            setupView.classList.add('hidden');
+            howToUseView.classList.add('hidden');
+            howToUseBtn.classList.add('hidden');
+            appFooter.classList.add('hidden');
+            runningView.classList.remove('hidden');
+
+            if (document.activeElement) document.activeElement.blur();
+        }
+
+        function exitTimerView() {
+            if (isRunning) return;
+
+            runningView.classList.add('hidden');
+            topBar.classList.remove('hidden');
+            howToUseBtn.classList.remove('hidden');
+            appFooter.classList.remove('hidden');
+            setupView.classList.remove('hidden');
         }
 
         function startTraining() {
@@ -1363,15 +1477,10 @@
             targetReached = false;
             elapsedTime = 0;
 
+            timerStatus.classList.remove('is-alert');
             timerStatus.textContent = "";
             stopwatchDisplay.textContent = "00:00.0";
-
-            topBar.classList.add('hidden');
-            setupView.classList.add('hidden');
-            howToUseView.classList.add('hidden');
-            howToUseBtn.classList.add('hidden');
-            appFooter.classList.add('hidden');
-            runningView.classList.remove('hidden');
+            updateTimerActionUI();
 
             if (document.activeElement) document.activeElement.blur();
 
@@ -1385,6 +1494,7 @@
             clearInterval(timerInterval);
             timerInterval = null;
             isRunning = false;
+            lastCompletedTimeMs = elapsedTime;
 
             sessions.push({
                 elapsedTime: elapsedTime,
@@ -1402,11 +1512,10 @@
 
             renderHistory();
 
-            runningView.classList.add('hidden');
-            topBar.classList.remove('hidden');
-            howToUseBtn.classList.remove('hidden');
-            appFooter.classList.remove('hidden');
-            setupView.classList.remove('hidden');
+            stopwatchDisplay.textContent = "00:00.0";
+            timerStatus.classList.remove('is-alert');
+            timerStatus.textContent = i18n[currentLang].lastTimePrefix + formatTime(lastCompletedTimeMs);
+            updateTimerActionUI();
         }
 
         // --- PWA Service Worker Registration ---

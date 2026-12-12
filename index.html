@@ -257,36 +257,46 @@
 
         /* Running View Styles */
         #runningView {
+            min-height: calc(100vh - 40px);
+            min-height: calc(100dvh - 40px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
             text-align: center;
-            margin-top: 10vh;
+            box-sizing: border-box;
         }
         .large-timer {
-            font-size: clamp(3.5rem, 16vw, 7rem);
+            font-size: clamp(3rem, min(16vw, 24vh), 7rem);
+            line-height: 1.1;
             font-variant-numeric: tabular-nums;
-            margin: 20px 0;
+            margin: clamp(8px, 2.5vh, 20px) 0;
             font-weight: bold;
         }
         .stop-button {
-            font-size: 2.5rem;
-            padding: 20px 60px;
+            font-size: clamp(1.5rem, 5vh, 2.5rem);
+            padding: clamp(12px, 3vh, 20px) clamp(36px, 8vw, 60px);
             cursor: pointer;
             background-color: var(--stop-bg);
             color: white;
             border: none;
             border-radius: 8px;
-            margin-bottom: 30px;
         }
         .stop-button:hover { background-color: var(--stop-hover); }
 
         .alert-text {
             color: var(--stop-bg);
-            font-size: 2rem;
+            font-size: clamp(1.25rem, 4.5vh, 2rem);
+            line-height: 1.25;
             font-weight: bold;
-            min-height: 3rem;
+            min-height: clamp(1.8rem, 6vh, 3rem);
         }
         .instruction {
             color: var(--muted-text);
             font-size: 1.2rem;
+        }
+        #runningView .instruction {
+            margin-top: clamp(10px, 3vh, 30px);
         }
         .history-time {
             color: var(--subtle-text);

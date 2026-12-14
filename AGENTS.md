@@ -25,7 +25,7 @@ SoroTimer is a zero-build, static Progressive Web App (PWA) combining a countdow
   - `sorotimer_prefs`: `target`, `customMin`, `customSec`, `sound`, `volume`, `lang`, `theme`.
   - `sorotimer_history`: Array of completed session objects, capped at `MAX_SESSIONS = 50`.
 - **Localization (`i18n`)**:
-  - Supports three locales: `en`, `ja`, and `ja-kana` (no-kanji Japanese for children).
+  - Supports three locales: `en`, `ja`, and `ja-kana` (Japanese for children—not merely no-kanji, but also using kid-friendly word choice and phrasing).
   - Strings are bound via `data-i18n` attributes and `applyTranslations()`. Keys starting with `instr` (plus `howToUseBody` and `footerCopyright`) are assigned with `innerHTML`; other `data-i18n` elements use `textContent`.
 - **Audio**: Alerts (`tripleBeep`, `classic`, `softBell`, `twoToneDown`, `twoToneUp`, `woodblock`) are synthesized on the fly via the Web Audio API (`ensureAudioContext`, `playTone`, `playWoodblockTap`, `playAlertSound`). `AudioContext` is initialized/resumed on user interaction.
 - **Timer Loop**: `startTraining()` records `startTime = Date.now()` and polls `updateDisplay()` every `100ms`. Crossing `getTargetMs()` sets `targetReached = true` and triggers `playAlertSound()` once without stopping the stopwatch.
@@ -34,7 +34,7 @@ SoroTimer is a zero-build, static Progressive Web App (PWA) combining a countdow
 
 1. **Bump the Service Worker cache version**: When modifying `index.html`, manifests, or icons, increment `CACHE_NAME` in `sw.js` (e.g., `sorotimer-v20` -> `sorotimer-v21`) so existing PWA installations update. If you add or remove static files, update `ASSETS` in `sw.js`.
 2. **Keep paths relative**: The app must work both at a domain root and in a subdirectory (e.g. `/sorotimer/`). Use relative paths (`./`, `manifest.json`, etc.), never root-absolute `/...` paths.
-3. **Keep all three locales in sync**: Any new or changed UI copy must be added to `en`, `ja`, and `ja-kana` in `i18n`.
+3. **Keep all three locales in sync**: Any new or changed UI copy must be added to `en`, `ja`, and `ja-kana` in `i18n` (for `ja-kana`, use kid-friendly word choice and phrasing rather than merely stripping kanji from `ja`).
 4. **Keep it dependency-free**: Avoid introducing build steps or external runtime dependencies unless explicitly requested.
 
 ## Local Verification

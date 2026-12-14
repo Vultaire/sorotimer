@@ -747,6 +747,7 @@
         let currentVolume = 80;
         let currentSound = 'tripleBeep';
         let audioCtx = null;
+        let audioNeedsReset = false;
 
         // Data array for session history
         let sessions = [];
@@ -1140,20 +1141,20 @@
             currentSound = e.target.value;
             savePrefs();
             if (currentVolume > 0) {
-                playAlertSound();
+                playAlertSound(currentSound, { fromUserGesture: true });
             }
         });
 
         testSoundBtn.addEventListener('click', () => {
             if (currentVolume > 0) {
-                playAlertSound();
+                playAlertSound(currentSound, { fromUserGesture: true });
             }
         });
 
         volumeSlider.addEventListener('change', () => {
             savePrefs();
             if (currentVolume > 0) {
-                playAlertSound();
+                playAlertSound(currentSound, { fromUserGesture: true });
             }
         });
 
@@ -1276,17 +1277,94 @@
 
         // --- Core Application Logic ---
 
-        function ensureAudioContext() {
+        function closeAudioContext(ctx) {
+            if (!ctx) return;
+            try {
+                ctx.onstatechange = null;
+                if (ctx.state !== 'closed' && typeof ctx.close === 'function') {
+                    ctx.close().catch(() => {});
+                }
+            } catch (e) {
+                // Ignore close errors
+            }
+        }
+
+        function playSilentUnlockBuffer(ctx) {
+            try {
+                const buffer = ctx.createBuffer(1, 1, ctx.sampleRate || 22050);
+                const source = ctx.createBufferSource();
+                source.buffer = buffer;
+                source.connect(ctx.destination);
+                source.start(0);
+            } catch (e) {
+                // Ignore unlock errors
+            }
+        }
+
+        function ensureAudioContext({ fromUserGesture = false } = {}) {
             const AudioCtx = window.AudioContext || window.webkitAudioContext;
             if (!AudioCtx) return null;
+
+            const shouldRecreate = audioCtx && (
+                audioCtx.state === 'closed' ||
+                (fromUserGesture && (audioNeedsReset || audioCtx.state === 'interrupted'))
+            );
+
+            if (shouldRecreate) {
+                closeAudioContext(audioCtx);
+                audioCtx = null;
+            }
+
             if (!audioCtx) {
                 audioCtx = new AudioCtx();
+                audioNeedsReset = false;
+                audioCtx.onstatechange = () => {
+                    if (audioCtx && audioCtx.state === 'interrupted') {
+                        audioNeedsReset = true;
+                    }
+                };
+            } else if (fromUserGesture) {
+                audioNeedsReset = false;
             }
-            if (audioCtx.state === 'suspended') {
+
+            if (audioCtx.state !== 'running') {
                 audioCtx.resume().catch(() => {});
             }
+
+            if (fromUserGesture) {
+                playSilentUnlockBuffer(audioCtx);
+            }
+
             return audioCtx;
         }
+
+        function handleAudioGestureRecovery() {
+            if (!audioCtx) return;
+            if (audioNeedsReset || audioCtx.state !== 'running') {
+                ensureAudioContext({ fromUserGesture: true });
+            }
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden || (audioCtx && audioCtx.state !== 'running')) {
+                audioNeedsReset = true;
+            }
+        });
+
+        window.addEventListener('pagehide', () => {
+            audioNeedsReset = true;
+        });
+
+        window.addEventListener('pageshow', (event) => {
+            if (event.persisted) {
+                audioNeedsReset = true;
+            }
+        });
+
+        document.addEventListener('touchend', handleAudioGestureRecovery, { passive: true });
+        document.addEventListener('pointerup', handleAudioGestureRecovery, { passive: true });
+        document.addEventListener('click', handleAudioGestureRecovery, { passive: true });
+        document.addEventListener('keydown', handleAudioGestureRecovery, { passive: true });
 
         function playTone(ctx, { type = 'sine', freq = 880, start = 0, duration = 0.5, gain = 1, attack = 0.01, expDecay = false }) {
             const osc = ctx.createOscillator();
@@ -1380,14 +1458,30 @@
             }
         };
 
-        function playAlertSound(soundName = currentSound) {
+        function playAlertSound(soundName = currentSound, { fromUserGesture = false } = {}) {
             if (currentVolume <= 0) return;
             try {
-                const ctx = ensureAudioContext();
+                const ctx = ensureAudioContext({ fromUserGesture });
                 if (!ctx) return;
 
                 const fn = alertSounds[soundName] || alertSounds.tripleBeep;
-                fn(ctx, ctx.currentTime);
+                const scheduleSound = () => {
+                    try {
+                        fn(ctx, ctx.currentTime);
+                    } catch (e) {
+                        console.error("Audio playback failed", e);
+                    }
+                };
+
+                if (ctx.state === 'running') {
+                    scheduleSound();
+                } else {
+                    ctx.resume().then(() => {
+                        if (ctx.state === 'running') {
+                            scheduleSound();
+                        }
+                    }).catch(() => {});
+                }
             } catch (e) {
                 console.error("Audio playback failed", e);
             }
@@ -1446,6 +1540,8 @@
         }
 
         function openTimerView() {
+            ensureAudioContext({ fromUserGesture: true });
+
             isRunning = false;
             targetReached = false;
             elapsedTime = 0;
@@ -1477,7 +1573,7 @@
         }
 
         function startTraining() {
-            ensureAudioContext();
+            ensureAudioContext({ fromUserGesture: true });
 
             isRunning = true;
             targetReached = false;

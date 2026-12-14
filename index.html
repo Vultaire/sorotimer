@@ -1431,10 +1431,17 @@
             noise.start(start);
         }
 
+        function playStudyBeep(ctx, start) {
+            playTone(ctx, { type: 'triangle', freq: 1100, start, duration: 0.085, gain: 0.9, attack: 0.005 });
+        }
+
         const alertSounds = {
+            singleBeep(ctx, now) {
+                playStudyBeep(ctx, now);
+            },
             tripleBeep(ctx, now) {
                 for (let i = 0; i < 3; i++) {
-                    playTone(ctx, { type: 'triangle', freq: 1100, start: now + i * 0.15, duration: 0.085, gain: 0.9, attack: 0.005 });
+                    playStudyBeep(ctx, now + i * 0.15);
                 }
             },
             classic(ctx, now) {
@@ -1574,6 +1581,7 @@
 
         function startTraining() {
             ensureAudioContext({ fromUserGesture: true });
+            playAlertSound('singleBeep');
 
             isRunning = true;
             targetReached = false;

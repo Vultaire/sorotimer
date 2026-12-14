@@ -415,13 +415,18 @@
             padding-top: 14px;
             border-top: 1px solid var(--border-color);
             display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: 0.82rem;
+            color: var(--muted-text);
+            line-height: 1.5;
+        }
+        .footer-main {
+            display: flex;
             flex-wrap: wrap;
             justify-content: space-between;
             align-items: baseline;
             gap: 8px 16px;
-            font-size: 0.82rem;
-            color: var(--muted-text);
-            line-height: 1.5;
         }
         .app-footer a {
             color: var(--muted-text);
@@ -521,8 +526,11 @@
     </div>
 
     <footer id="appFooter" class="app-footer">
-        <span id="footerCopyright"></span>
-        <a id="footerSource" href="https://github.com/Vultaire/sorotimer.git" target="_blank" rel="noopener noreferrer" data-i18n="footerSource">Source code</a>
+        <div id="footerBuildInfo" class="footer-build-info hidden"></div>
+        <div class="footer-main">
+            <span id="footerCopyright"></span>
+            <a id="footerSource" href="https://github.com/Vultaire/sorotimer.git" target="_blank" rel="noopener noreferrer" data-i18n="footerSource">Source code</a>
+        </div>
     </footer>
 
     <div id="installModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
@@ -616,6 +624,7 @@
                 clearConfirmMessage: "Are you sure you want to delete all recorded sessions?",
                 btnConfirmClear: "Clear All",
                 historyEmpty: "No sessions have been recorded yet. Give it a try?",
+                footerBuildInfo: "Last updated {timestamp} UTC. Changeset {changeset}.",
                 footerCopyright: "Copyright 2026 by Paul Goins. Released freely under the terms of the <a href=\"https://www.gnu.org/licenses/gpl-3.0.en.html\" target=\"_blank\" rel=\"noopener noreferrer\">GNU General Public License version 3</a>.",
                 footerSource: "Source code"
             },
@@ -673,6 +682,7 @@
                 clearConfirmMessage: "記録されたセッションをすべて削除してもよろしいですか？",
                 btnConfirmClear: "すべて削除",
                 historyEmpty: "まだセッションは記録されていません。試してみませんか？",
+                footerBuildInfo: "最終更新: {timestamp} UTC / 変更セット: {changeset}",
                 footerCopyright: "Copyright 2026 by Paul Goins. <a href=\"https://www.gnu.org/licenses/gpl-3.0.ja.html\" target=\"_blank\" rel=\"noopener noreferrer\">GNU 一般公衆利用許諾書バージョン3</a>の条件の下で自由に公開されています。",
                 footerSource: "ソースコード"
             },
@@ -730,6 +740,7 @@
                 clearConfirmMessage: "きろくを ぜんぶ けしても いいですか？",
                 btnConfirmClear: "ぜんぶ けす",
                 historyEmpty: "まだ きろくが ありません。やってみよう！",
+                footerBuildInfo: "あたらしくなったとき: {timestamp} UTC / バージョン: {changeset}",
                 footerCopyright: "Copyright 2026 by Paul Goins. <a href=\"https://www.gnu.org/licenses/gpl-3.0.ja.html\" target=\"_blank\" rel=\"noopener noreferrer\">GNU GPL バージョン3</a>の ルールで じゆうに つかえます。",
                 footerSource: "ソースコード"
             }
@@ -774,6 +785,7 @@
         const howToUseBody = document.getElementById('howToUseBody');
         const howToUseBackBtn = document.getElementById('howToUseBackBtn');
         const appFooter = document.getElementById('appFooter');
+        const footerBuildInfo = document.getElementById('footerBuildInfo');
         const footerCopyright = document.getElementById('footerCopyright');
         const confirmDeleteModal = document.getElementById('confirmDeleteModal');
         const confirmDeleteTitle = document.getElementById('confirmDeleteTitle');
@@ -783,6 +795,7 @@
         const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
         const clearHistoryBtn = document.getElementById('clearHistoryBtn');
 
+        let buildInfo = null;
         let deferredInstallPrompt = null;
         const mobilePlatform = detectMobilePlatform();
 
@@ -969,6 +982,7 @@
             manifestLink.setAttribute('href', currentLang.startsWith('ja') ? 'manifest.ja.json' : 'manifest.json');
             howToUseBody.innerHTML = i18n[currentLang].howToUseBody;
             footerCopyright.innerHTML = i18n[currentLang].footerCopyright;
+            renderBuildInfo();
 
             document.querySelectorAll('[data-i18n]').forEach(el => {
                 const key = el.getAttribute('data-i18n');
@@ -1629,7 +1643,40 @@
             updateTimerActionUI();
         }
 
+        function renderBuildInfo() {
+            if (!buildInfo) {
+                footerBuildInfo.classList.add('hidden');
+                return;
+            }
+            footerBuildInfo.textContent = i18n[currentLang].footerBuildInfo
+                .replace('{timestamp}', buildInfo.timestamp)
+                .replace('{changeset}', buildInfo.changeset);
+            footerBuildInfo.classList.remove('hidden');
+        }
+
+        async function loadBuildInfo() {
+            try {
+                const res = await fetch('./build_info.json');
+                if (!res.ok) return;
+                const data = await res.json();
+                if (
+                    data &&
+                    typeof data.timestamp === 'string' && data.timestamp.trim() &&
+                    typeof data.changeset === 'string' && data.changeset.trim()
+                ) {
+                    buildInfo = {
+                        timestamp: data.timestamp.trim(),
+                        changeset: data.changeset.trim()
+                    };
+                    renderBuildInfo();
+                }
+            } catch (e) {
+                // build_info.json is optional (generated at deploy/build time)
+            }
+        }
+
         // --- PWA Service Worker Registration ---
+        loadBuildInfo();
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('./sw.js').catch((err) => {

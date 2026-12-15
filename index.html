@@ -25,6 +25,8 @@
             --start-hover: #45a049;
             --stop-bg: #f44336;
             --stop-hover: #d32f2f;
+            --cancel-bg: #757575;
+            --cancel-hover: #616161;
             --accent-color: #4CAF50;
         }
 
@@ -41,6 +43,8 @@
             --start-hover: #4CAF50;
             --stop-bg: #d32f2f;
             --stop-hover: #f44336;
+            --cancel-bg: #555555;
+            --cancel-hover: #666666;
             --accent-color: #66bb6a;
         }
 
@@ -227,6 +231,20 @@
             align-items: center;
             gap: 8px;
         }
+        .checkbox-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            user-select: none;
+        }
+        .checkbox-label input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--accent-color);
+            cursor: pointer;
+            margin: 0;
+        }
         .volume-slider {
             width: 160px;
             accent-color: var(--accent-color);
@@ -304,6 +322,9 @@
             margin: clamp(8px, 2.5vh, 20px) 0;
             font-weight: bold;
         }
+        .large-timer.is-countdown {
+            color: var(--accent-color);
+        }
         .timer-action-button {
             display: inline-flex;
             align-items: center;
@@ -323,6 +344,8 @@
         .timer-action-button.is-start:hover { background-color: var(--start-hover); }
         .timer-action-button.is-stop { background-color: var(--stop-bg); }
         .timer-action-button.is-stop:hover { background-color: var(--stop-hover); }
+        .timer-action-button.is-cancel { background-color: var(--cancel-bg); }
+        .timer-action-button.is-cancel:hover { background-color: var(--cancel-hover); }
 
         .alert-text {
             color: var(--text-color);
@@ -496,6 +519,13 @@
                 <input type="range" id="volumeSlider" class="volume-slider" min="0" max="100" value="80">
                 <span id="volumeValue" class="volume-value">80%</span>
             </div>
+
+            <div class="setting-row">
+                <label class="checkbox-label" for="countdownCheckbox">
+                    <input type="checkbox" id="countdownCheckbox" checked>
+                    <strong data-i18n="countdownLabel">Countdown before start</strong>
+                </label>
+            </div>
         </div>
 
         <button id="startBtn" class="start-button" data-i18n="btnStart">Open Timer</button>
@@ -591,6 +621,7 @@
                 soundWoodblock: "Woodblock",
                 btnTestSoundLabel: "Test sound",
                 volumeLabel: "Volume: ",
+                countdownLabel: "Countdown before start",
                 themeLight: "☀️ Light",
                 themeDark: "🌙 Dark",
                 btnGetApp: "Get the app!",
@@ -605,6 +636,8 @@
                 btnTimerStart: "START",
                 btnExitTimer: "↩️ Exit",
                 instrStart: "or press the <strong>Spacebar</strong> to start",
+                statusGetReady: "Get ready...",
+                instrCancel: "or press the <strong>Spacebar</strong> to cancel",
                 historyTitle: "Session History",
                 btnStop: "STOP",
                 instrStop: "or press the <strong>Spacebar</strong> to stop",
@@ -649,6 +682,7 @@
                 soundWoodblock: "ウッドブロック",
                 btnTestSoundLabel: "試し鳴らし",
                 volumeLabel: "音量: ",
+                countdownLabel: "開始前にカウントダウン",
                 themeLight: "☀️ ライト",
                 themeDark: "🌙 ダーク",
                 btnGetApp: "アプリを入手",
@@ -663,6 +697,8 @@
                 btnTimerStart: "開始",
                 btnExitTimer: "↩️ もどる",
                 instrStart: "または<strong>スペースキー</strong>を押して開始",
+                statusGetReady: "準備してください...",
+                instrCancel: "または<strong>スペースキー</strong>を押してキャンセル",
                 historyTitle: "セッション履歴",
                 btnStop: "停止",
                 instrStop: "または<strong>スペースキー</strong>を押して停止",
@@ -707,6 +743,7 @@
                 soundWoodblock: "コンコン（きの おと）",
                 btnTestSoundLabel: "おとを きく",
                 volumeLabel: "おとのおおきさ: ",
+                countdownLabel: "はじめる まえに カウントダウン",
                 themeLight: "☀️ あかるい",
                 themeDark: "🌙 くらい",
                 btnGetApp: "アプリをいれる",
@@ -721,6 +758,8 @@
                 btnTimerStart: "スタート",
                 btnExitTimer: "↩️ もどる",
                 instrStart: "または <strong>スペースキー</strong>を おして スタート",
+                statusGetReady: "ようい してね...",
+                instrCancel: "または <strong>スペースキー</strong>を おして やめる",
                 historyTitle: "きろく",
                 btnStop: "ストップ",
                 instrStop: "または <strong>スペースキー</strong>を おして ストップ",
@@ -751,8 +790,12 @@
         let elapsedTime = 0;
         let lastCompletedTimeMs = null;
         let timerInterval = null;
+        let countdownTimeout = null;
+        let countdownRemaining = 0;
+        let isCountingDown = false;
         let targetReached = false;
         let isRunning = false;
+        let useCountdown = true;
         let currentLang = 'en';
         let currentTheme = 'light';
         let currentVolume = 80;
@@ -814,6 +857,7 @@
         const testSoundBtn = document.getElementById('testSoundBtn');
         const volumeSlider = document.getElementById('volumeSlider');
         const volumeValue = document.getElementById('volumeValue');
+        const countdownCheckbox = document.getElementById('countdownCheckbox');
         const historyLog = document.getElementById('historyLog');
 
         // --- Preferences (localStorage) ---
@@ -836,7 +880,8 @@
                     customMin: customMinInput.value,
                     customSec: customSecInput.value,
                     sound: currentSound,
-                    volume: currentVolume
+                    volume: currentVolume,
+                    countdown: useCountdown
                 };
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
             } catch (e) {
@@ -1004,6 +1049,8 @@
 
             if (isRunning && targetReached) {
                 timerStatus.textContent = i18n[currentLang].alertTimeUp;
+            } else if (isCountingDown) {
+                timerStatus.textContent = i18n[currentLang].statusGetReady;
             } else if (!isRunning && lastCompletedTimeMs !== null) {
                 timerStatus.textContent = i18n[currentLang].lastTimePrefix + formatTime(lastCompletedTimeMs);
             }
@@ -1103,6 +1150,10 @@
             volumeSlider.value = String(currentVolume);
             volumeValue.textContent = `${currentVolume}%`;
 
+            // Countdown
+            useCountdown = typeof prefs.countdown === 'boolean' ? prefs.countdown : true;
+            countdownCheckbox.checked = useCountdown;
+
             // Language
             if (prefs.lang === 'en' || prefs.lang === 'ja' || prefs.lang === 'ja-kana') {
                 currentLang = prefs.lang;
@@ -1151,6 +1202,11 @@
             volumeValue.textContent = `${currentVolume}%`;
         });
 
+        countdownCheckbox.addEventListener('change', (e) => {
+            useCountdown = e.target.checked;
+            savePrefs();
+        });
+
         soundSelect.addEventListener('change', (e) => {
             currentSound = e.target.value;
             savePrefs();
@@ -1177,19 +1233,11 @@
         timerActionBtn.addEventListener('pointerdown', (e) => {
             if (e.pointerType === 'mouse' && e.button !== 0) return;
             e.preventDefault();
-            if (isRunning) {
-                stopTraining();
-            } else {
-                startTraining();
-            }
+            handleTimerAction();
         });
         timerActionBtn.addEventListener('click', (e) => {
             if (e.detail !== 0) return;
-            if (isRunning) {
-                stopTraining();
-            } else {
-                startTraining();
-            }
+            handleTimerAction();
         });
 
         targetTimerSelect.addEventListener('change', (e) => {
@@ -1269,9 +1317,15 @@
                     closeInstallModal();
                     return;
                 }
-                if (!runningView.classList.contains('hidden') && !isRunning) {
-                    exitTimerView();
-                    return;
+                if (!runningView.classList.contains('hidden')) {
+                    if (isCountingDown) {
+                        cancelCountdown();
+                        return;
+                    }
+                    if (!isRunning) {
+                        exitTimerView();
+                        return;
+                    }
                 }
             }
             if (event.code === 'Space') {
@@ -1280,12 +1334,7 @@
                 if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT') return;
 
                 event.preventDefault();
-
-                if (isRunning) {
-                    stopTraining();
-                } else {
-                    startTraining();
-                }
+                handleTimerAction();
             }
         });
 
@@ -1450,6 +1499,9 @@
         }
 
         const alertSounds = {
+            countdownTick(ctx, now) {
+                playTone(ctx, { type: 'sine', freq: 660, start: now, duration: 0.045, gain: 0.35, attack: 0.005, expDecay: true });
+            },
             singleBeep(ctx, now) {
                 playStudyBeep(ctx, now);
             },
@@ -1547,22 +1599,105 @@
             const t = i18n[currentLang];
             if (isRunning) {
                 timerActionBtn.textContent = t.btnStop;
-                timerActionBtn.classList.remove('is-start');
+                timerActionBtn.classList.remove('is-start', 'is-cancel');
                 timerActionBtn.classList.add('is-stop');
                 timerInstruction.innerHTML = t.instrStop;
                 exitTimerBtn.classList.add('hidden');
+            } else if (isCountingDown) {
+                timerActionBtn.textContent = t.btnCancel;
+                timerActionBtn.classList.remove('is-start', 'is-stop');
+                timerActionBtn.classList.add('is-cancel');
+                timerInstruction.innerHTML = t.instrCancel;
+                exitTimerBtn.classList.add('hidden');
             } else {
                 timerActionBtn.textContent = t.btnTimerStart;
-                timerActionBtn.classList.remove('is-stop');
+                timerActionBtn.classList.remove('is-stop', 'is-cancel');
                 timerActionBtn.classList.add('is-start');
                 timerInstruction.innerHTML = t.instrStart;
                 exitTimerBtn.classList.remove('hidden');
             }
         }
 
+        function handleTimerAction() {
+            if (isRunning) {
+                stopTraining();
+            } else if (isCountingDown) {
+                cancelCountdown();
+            } else {
+                beginStartFlow();
+            }
+        }
+
+        function beginStartFlow() {
+            ensureAudioContext({ fromUserGesture: true });
+            if (useCountdown) {
+                startCountdown();
+            } else {
+                startTraining();
+            }
+        }
+
+        function startCountdown() {
+            if (isRunning || isCountingDown) return;
+
+            isCountingDown = true;
+            countdownRemaining = 3;
+
+            timerStatus.classList.remove('is-alert');
+            timerStatus.textContent = i18n[currentLang].statusGetReady;
+            stopwatchDisplay.classList.add('is-countdown');
+            updateTimerActionUI();
+
+            if (document.activeElement) document.activeElement.blur();
+
+            const countdownStartTime = Date.now();
+            const step = () => {
+                if (!isCountingDown) return;
+
+                if (countdownRemaining <= 0) {
+                    isCountingDown = false;
+                    countdownTimeout = null;
+                    stopwatchDisplay.classList.remove('is-countdown');
+                    startTraining();
+                    return;
+                }
+
+                stopwatchDisplay.textContent = String(countdownRemaining);
+                playAlertSound('countdownTick');
+
+                const elapsedSteps = 3 - countdownRemaining + 1;
+                countdownRemaining -= 1;
+                const nextDelay = Math.max(0, countdownStartTime + elapsedSteps * 1000 - Date.now());
+                countdownTimeout = setTimeout(step, nextDelay);
+            };
+
+            step();
+        }
+
+        function cancelCountdown() {
+            if (!isCountingDown) return;
+
+            clearTimeout(countdownTimeout);
+            countdownTimeout = null;
+            isCountingDown = false;
+            countdownRemaining = 0;
+
+            stopwatchDisplay.classList.remove('is-countdown');
+            stopwatchDisplay.textContent = "00:00.0";
+            timerStatus.classList.remove('is-alert');
+            timerStatus.textContent = lastCompletedTimeMs !== null
+                ? i18n[currentLang].lastTimePrefix + formatTime(lastCompletedTimeMs)
+                : "";
+            updateTimerActionUI();
+        }
+
         function openTimerView() {
             ensureAudioContext({ fromUserGesture: true });
 
+            clearTimeout(countdownTimeout);
+            countdownTimeout = null;
+            isCountingDown = false;
+            countdownRemaining = 0;
             isRunning = false;
             targetReached = false;
             elapsedTime = 0;
@@ -1570,6 +1705,7 @@
 
             timerStatus.classList.remove('is-alert');
             timerStatus.textContent = "";
+            stopwatchDisplay.classList.remove('is-countdown');
             stopwatchDisplay.textContent = "00:00.0";
             updateTimerActionUI();
 
@@ -1584,7 +1720,7 @@
         }
 
         function exitTimerView() {
-            if (isRunning) return;
+            if (isRunning || isCountingDown) return;
 
             runningView.classList.add('hidden');
             topBar.classList.remove('hidden');

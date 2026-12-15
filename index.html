@@ -1792,7 +1792,7 @@
             const isJa = currentLang === 'ja' || currentLang === 'ja-kana';
             return new Intl.DateTimeFormat(isJa ? 'ja-JP' : 'en-US', {
                 year: 'numeric',
-                month: isJa ? 'numeric' : 'short',
+                month: 'short',
                 day: 'numeric',
                 hour: 'numeric',
                 minute: '2-digit',

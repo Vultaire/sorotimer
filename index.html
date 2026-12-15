@@ -657,7 +657,7 @@
                 clearConfirmMessage: "Are you sure you want to delete all recorded sessions?",
                 btnConfirmClear: "Clear All",
                 historyEmpty: "No sessions have been recorded yet. Give it a try?",
-                footerBuildInfo: "Last updated {timestamp} UTC. Changeset {changeset}.",
+                footerBuildInfo: "Last updated {timestamp}. Changeset {changeset}.",
                 footerCopyright: "Copyright 2026 by Paul Goins. Released freely under the terms of the <a href=\"https://www.gnu.org/licenses/gpl-3.0.en.html\" target=\"_blank\" rel=\"noopener noreferrer\">GNU General Public License version 3</a>.",
                 footerSource: "Source code"
             },
@@ -718,7 +718,7 @@
                 clearConfirmMessage: "記録されたセッションをすべて削除してもよろしいですか？",
                 btnConfirmClear: "すべて削除",
                 historyEmpty: "まだセッションは記録されていません。試してみませんか？",
-                footerBuildInfo: "最終更新: {timestamp} UTC / 変更セット: {changeset}",
+                footerBuildInfo: "最終更新: {timestamp} / 変更セット: {changeset}",
                 footerCopyright: "Copyright 2026 by Paul Goins. <a href=\"https://www.gnu.org/licenses/gpl-3.0.ja.html\" target=\"_blank\" rel=\"noopener noreferrer\">GNU 一般公衆利用許諾書バージョン3</a>の条件の下で自由に公開されています。",
                 footerSource: "ソースコード"
             },
@@ -779,7 +779,7 @@
                 clearConfirmMessage: "きろくを ぜんぶ けしても いいですか？",
                 btnConfirmClear: "ぜんぶ けす",
                 historyEmpty: "まだ きろくが ありません。やってみよう！",
-                footerBuildInfo: "あたらしくなったとき: {timestamp} UTC / バージョン: {changeset}",
+                footerBuildInfo: "あたらしくなったとき: {timestamp} / バージョン: {changeset}",
                 footerCopyright: "Copyright 2026 by Paul Goins. <a href=\"https://www.gnu.org/licenses/gpl-3.0.ja.html\" target=\"_blank\" rel=\"noopener noreferrer\">GNU GPL バージョン3</a>の ルールで じゆうに つかえます。",
                 footerSource: "ソースコード"
             }
@@ -1779,13 +1779,34 @@
             updateTimerActionUI();
         }
 
+        function formatBuildTimestamp(rawTimestamp) {
+            // Deployments (e.g. vultaire.net justfile) write UTC as "YYYY-MM-DD HH:MM:SS"
+            // without a timezone suffix; normalize to ISO UTC so Date parses it as UTC.
+            const normalized = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(rawTimestamp)
+                ? rawTimestamp.replace(' ', 'T') + 'Z'
+                : rawTimestamp;
+            const d = new Date(normalized);
+            if (Number.isNaN(d.getTime())) {
+                return rawTimestamp;
+            }
+            const isJa = currentLang === 'ja' || currentLang === 'ja-kana';
+            return new Intl.DateTimeFormat(isJa ? 'ja-JP' : 'en-US', {
+                year: 'numeric',
+                month: isJa ? 'numeric' : 'short',
+                day: 'numeric',
+                hour: 'numeric',
+                minute: '2-digit',
+                timeZoneName: 'short'
+            }).format(d);
+        }
+
         function renderBuildInfo() {
             if (!buildInfo) {
                 footerBuildInfo.classList.add('hidden');
                 return;
             }
             footerBuildInfo.textContent = i18n[currentLang].footerBuildInfo
-                .replace('{timestamp}', buildInfo.timestamp)
+                .replace('{timestamp}', formatBuildTimestamp(buildInfo.timestamp))
                 .replace('{changeset}', buildInfo.changeset);
             footerBuildInfo.classList.remove('hidden');
         }

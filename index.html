@@ -802,6 +802,8 @@
         let currentSound = 'tripleBeep';
         let audioCtx = null;
         let audioNeedsReset = false;
+        let wakeLockSentinel = null;
+        let wakeLockRequestInFlight = false;
 
         // Data array for session history
         let sessions = [];
@@ -1408,19 +1410,69 @@
             }
         }
 
+        function isWakeLockNeeded() {
+            return isRunning || isCountingDown;
+        }
+
+        async function requestWakeLock() {
+            if (!isWakeLockNeeded()) return;
+            if (wakeLockSentinel || wakeLockRequestInFlight) return;
+            if (!('wakeLock' in navigator) || !navigator.wakeLock || typeof navigator.wakeLock.request !== 'function') {
+                return;
+            }
+
+            wakeLockRequestInFlight = true;
+            try {
+                const sentinel = await navigator.wakeLock.request('screen');
+                if (!isWakeLockNeeded()) {
+                    await sentinel.release().catch(() => {});
+                    return;
+                }
+                wakeLockSentinel = sentinel;
+                sentinel.addEventListener('release', () => {
+                    if (wakeLockSentinel === sentinel) {
+                        wakeLockSentinel = null;
+                    }
+                }, { once: true });
+            } catch {
+                // Wake lock can be rejected (e.g., low battery mode, permission policy, or inactive tab).
+            } finally {
+                wakeLockRequestInFlight = false;
+            }
+        }
+
+        async function releaseWakeLock() {
+            const sentinel = wakeLockSentinel;
+            wakeLockSentinel = null;
+            if (sentinel) {
+                try {
+                    await sentinel.release();
+                } catch {
+                    // Ignore release errors if already released.
+                }
+            }
+        }
+
         document.addEventListener('visibilitychange', () => {
             if (document.hidden || (audioCtx && audioCtx.state !== 'running')) {
                 audioNeedsReset = true;
+            }
+            if (!document.hidden && isWakeLockNeeded()) {
+                requestWakeLock();
             }
         });
 
         window.addEventListener('pagehide', () => {
             audioNeedsReset = true;
+            releaseWakeLock();
         });
 
         window.addEventListener('pageshow', (event) => {
             if (event.persisted) {
                 audioNeedsReset = true;
+            }
+            if (!document.hidden && isWakeLockNeeded()) {
+                requestWakeLock();
             }
         });
 
@@ -1642,6 +1694,7 @@
 
             isCountingDown = true;
             countdownRemaining = 3;
+            requestWakeLock();
 
             timerStatus.classList.remove('is-alert');
             timerStatus.textContent = i18n[currentLang].statusGetReady;
@@ -1681,6 +1734,7 @@
             countdownTimeout = null;
             isCountingDown = false;
             countdownRemaining = 0;
+            releaseWakeLock();
 
             stopwatchDisplay.classList.remove('is-countdown');
             stopwatchDisplay.textContent = "00:00.0";
@@ -1698,10 +1752,12 @@
             countdownTimeout = null;
             isCountingDown = false;
             countdownRemaining = 0;
+            releaseWakeLock();
             isRunning = false;
             targetReached = false;
             elapsedTime = 0;
             lastCompletedTimeMs = null;
+            releaseWakeLock();
 
             timerStatus.classList.remove('is-alert');
             timerStatus.textContent = "";
@@ -1736,6 +1792,7 @@
             isRunning = true;
             targetReached = false;
             elapsedTime = 0;
+            requestWakeLock();
 
             timerStatus.classList.remove('is-alert');
             timerStatus.textContent = "";
@@ -1756,6 +1813,7 @@
             timerInterval = null;
             isRunning = false;
             lastCompletedTimeMs = elapsedTime;
+            releaseWakeLock();
 
             sessions.push({
                 elapsedTime: elapsedTime,

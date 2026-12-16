@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sorotimer-v32';
+const CACHE_NAME = 'sorotimer-v33';
 const ASSETS = [
   './',
   './index.html',

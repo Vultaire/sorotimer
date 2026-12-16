@@ -657,7 +657,7 @@
                 clearConfirmMessage: "Are you sure you want to delete all recorded sessions?",
                 btnConfirmClear: "Clear All",
                 historyEmpty: "No sessions have been recorded yet. Give it a try?",
-                footerBuildInfo: "Last updated {timestamp}. Changeset {changeset}.",
+                footerBuildInfo: "Last updated {timestamp}. Revision {revision} ({changeset}).",
                 footerCopyright: "Copyright 2026 by Paul Goins. Released freely under the terms of the <a href=\"https://www.gnu.org/licenses/gpl-3.0.en.html\" target=\"_blank\" rel=\"noopener noreferrer\">GNU General Public License version 3</a>.",
                 footerSource: "Source code"
             },
@@ -718,7 +718,7 @@
                 clearConfirmMessage: "記録されたセッションをすべて削除してもよろしいですか？",
                 btnConfirmClear: "すべて削除",
                 historyEmpty: "まだセッションは記録されていません。試してみませんか？",
-                footerBuildInfo: "最終更新: {timestamp} / 変更セット: {changeset}",
+                footerBuildInfo: "最終更新: {timestamp}（リビジョン {revision}・{changeset}）",
                 footerCopyright: "Copyright 2026 by Paul Goins. <a href=\"https://www.gnu.org/licenses/gpl-3.0.ja.html\" target=\"_blank\" rel=\"noopener noreferrer\">GNU 一般公衆利用許諾書バージョン3</a>の条件の下で自由に公開されています。",
                 footerSource: "ソースコード"
             },
@@ -779,7 +779,7 @@
                 clearConfirmMessage: "きろくを ぜんぶ けしても いいですか？",
                 btnConfirmClear: "ぜんぶ けす",
                 historyEmpty: "まだ きろくが ありません。やってみよう！",
-                footerBuildInfo: "あたらしくなったとき: {timestamp} / バージョン: {changeset}",
+                footerBuildInfo: "こうしん: {timestamp}（リビジョン {revision}・{changeset}）",
                 footerCopyright: "Copyright 2026 by Paul Goins. <a href=\"https://www.gnu.org/licenses/gpl-3.0.ja.html\" target=\"_blank\" rel=\"noopener noreferrer\">GNU GPL バージョン3</a>の ルールで じゆうに つかえます。",
                 footerSource: "ソースコード"
             }
@@ -1865,6 +1865,7 @@
             }
             footerBuildInfo.textContent = i18n[currentLang].footerBuildInfo
                 .replace('{timestamp}', formatBuildTimestamp(buildInfo.timestamp))
+                .replace('{revision}', buildInfo.revision || '?')
                 .replace('{changeset}', buildInfo.changeset);
             footerBuildInfo.classList.remove('hidden');
         }
@@ -1874,6 +1875,12 @@
                 const res = await fetch('./build_info.json');
                 if (!res.ok) return;
                 const data = await res.json();
+                const rawRevision =
+                    typeof data?.revision === 'number' && Number.isFinite(data.revision)
+                        ? String(Math.trunc(data.revision))
+                        : typeof data?.revision === 'string' && data.revision.trim()
+                            ? data.revision.trim()
+                            : '';
                 if (
                     data &&
                     typeof data.timestamp === 'string' && data.timestamp.trim() &&
@@ -1881,6 +1888,7 @@
                 ) {
                     buildInfo = {
                         timestamp: data.timestamp.trim(),
+                        revision: rawRevision,
                         changeset: data.changeset.trim()
                     };
                     renderBuildInfo();
